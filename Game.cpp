@@ -19,6 +19,7 @@
 constexpr char game_icon_img_path[] = "./assets/image/game_icon.png";
 constexpr char game_start_sound_path[] = "./assets/sound/growl.wav";
 constexpr char background_img_path[] = "./assets/image/StartBackground.jpg";
+constexpr char menu_bg_path[] = "./assets/image/ui/temp_menu_background.png";
 constexpr char background_sound_path[] = "./assets/sound/BackgroundMusic.ogg";
 
 /**
@@ -142,8 +143,8 @@ Game::game_init() {
 
 	// game start
 	background = IC->get(background_img_path);
-	debug_log("Game state: change to START\n");
-	state = STATE::START;
+	debug_log("Game state: change to MENU\n");
+	state = STATE::MENU;
 	al_start_timer(timer);
 }
 
@@ -161,6 +162,13 @@ Game::game_update() {
 	static ALLEGRO_SAMPLE_INSTANCE *background = nullptr;
 
 	switch(state) {
+		case STATE::MENU: {
+        if(DC->key_state[ALLEGRO_KEY_ENTER] &&
+           !DC->prev_key_state[ALLEGRO_KEY_ENTER]) {
+            state = STATE::START;
+        }
+        break;
+    }
 		case STATE::START: {
 			static bool is_played = false;
 			static ALLEGRO_SAMPLE_INSTANCE *instance = nullptr;
@@ -208,7 +216,7 @@ Game::game_update() {
 		}
 	}
 	// If the game is not paused, we should progress update.
-	if(state != STATE::PAUSE) {
+	if(state != STATE::PAUSE && state != STATE::MENU) {
 		DC->player->update();
 		SC->update();
 		ui->update();
@@ -231,9 +239,29 @@ Game::game_draw() {
 	DataCenter *DC = DataCenter::get_instance();
 	OperationCenter *OC = OperationCenter::get_instance();
 	FontCenter *FC = FontCenter::get_instance();
+	ImageCenter *IC = ImageCenter::get_instance();
 
 	// Flush the screen first.
 	al_clear_to_color(al_map_rgb(100, 100, 100));
+	if (state == STATE::MENU)
+	{
+
+		// 背景
+		ALLEGRO_BITMAP *menu_bg = IC->get(menu_bg_path);
+
+		al_draw_scaled_bitmap(
+			menu_bg,
+			0, 0,
+			al_get_bitmap_width(menu_bg),
+			al_get_bitmap_height(menu_bg),
+			0, 0,
+			DC->window_width,
+			DC->window_height,
+			0);
+
+		al_flip_display();
+		return;
+	}
 	if(state != STATE::END) {
 		// background
 		al_draw_bitmap(background, 0, 0, 0);

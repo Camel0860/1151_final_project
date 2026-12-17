@@ -24,6 +24,7 @@ private:
 	 * @see Game::game_update()
 	 */
 	enum class STATE {
+		MENU,  // 進入遊戲後主選單
 		START, // -> LEVEL
 		LEVEL, // -> PAUSE, END
 		PAUSE, // -> LEVEL
