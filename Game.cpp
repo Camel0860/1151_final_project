@@ -209,10 +209,10 @@ Game::game_update() {
 	}
 	// If the game is not paused, we should progress update.
 	if(state != STATE::PAUSE) {
-		DC->player->update();
 		SC->update();
 		ui->update();
 		if(state != STATE::START) {
+			DC->player->update();
 			DC->level->update();
 			OC->update();
 		}
@@ -250,6 +250,7 @@ Game::game_draw() {
 		// user interface
 		if(state != STATE::START) {
 			DC->level->draw();
+			DC->player->draw();
 			ui->draw();
 			OC->draw();
 		}

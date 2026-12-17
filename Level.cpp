@@ -1,5 +1,6 @@
 #include "Level.h"
 #include <string>
+#include <cmath>
 #include "Utils.h"
 #include "monsters/Monster.h"
 #include "data/DataCenter.h"
@@ -8,12 +9,18 @@
 #include "shapes/Rectangle.h"
 #include <array>
 
+// 引入所有工作台子類別
+#include "stations/IngredientBox.h"
+#include "stations/CuttingBoard.h"
+#include "stations/Stove.h"
+#include "stations/TrashCan.h"
+#include "stations/DeliveryCounter.h"
+#include "stations/Sink.h"
+
 using namespace std;
 
-// fixed settings
 namespace LevelSetting {
 	constexpr char level_path_format[] = "./assets/level/LEVEL%d.txt";
-	//! @brief Grid size for each level.
 	constexpr array<int, 4> grid_size = {
 		40, 40, 40, 40
 	};
@@ -26,18 +33,9 @@ Level::init() {
 	grid_w = -1;
 	grid_h = -1;
 	monster_spawn_counter = 0;
+	stations.clear();
 }
 
-/**
- * @brief Loads level data from input file. The input file is required to follow the format.
- * @param lvl level index. The path format is a fixed setting in code.
- * @details The content of the input file should be formatted as follows:
- *          * Total number of monsters.
- *          * Number of each different number of monsters. The order and number follows the definition of MonsterType.
- *          * Indefinite number of Point (x, y), represented in grid format.
- * @see level_path_format
- * @see MonsterType
- */
 void
 Level::load_level(int lvl) {
 	DataCenter *DC = DataCenter::get_instance();
@@ -53,27 +51,76 @@ Level::load_level(int lvl) {
 	road_path.clear();
 
 	int num;
-	// read total number of monsters & number of each monsters
 	fscanf(f, "%d", &num);
 	for(size_t i = 0; i < static_cast<size_t>(MonsterType::MONSTERTYPE_MAX); ++i) {
 		fscanf(f, "%d", &num);
 		num_of_monsters.emplace_back(num);
 	}
 
-	// read road path
 	while(fscanf(f, "%d", &num) != EOF) {
 		int w = num % grid_w;
 		int h = num / grid_h;
 		road_path.emplace_back(w, h);
 	}
+	fclose(f);
+
+	// 載入關卡時一併建立廚房設備
+	init_kitchen(lvl);
+
 	debug_log("<Level> load level %d.\n", lvl);
 }
 
-/**
- * @brief Updates monster_spawn_counter and create monster if needed.
-*/
+void
+Level::init_kitchen(int lvl) {
+	stations.clear();
+	float size = (lvl >= 0 && lvl < 4) ? static_cast<float>(LevelSetting::grid_size[lvl]) : 40.0f;
+
+	// 輔助 lambda：用網格座標 (gx, gy) 快速建立工作台
+	auto grid_pos = [size](int gx, int gy) -> pair<float, float> {
+		return { gx * size, gy * size };
+	};
+
+	// 上排：食材箱區（生菜、番茄、肉排、麵包、起司）
+	auto [bx1, by1] = grid_pos(2, 2);
+	auto [bx2, by2] = grid_pos(3, 2);
+	auto [bx3, by3] = grid_pos(4, 2);
+	auto [bx4, by4] = grid_pos(5, 2);
+	auto [bx5, by5] = grid_pos(6, 2);
+	stations.push_back(make_unique<IngredientBox>(bx1, by1, size, size, FoodType::LETTUCE));
+	stations.push_back(make_unique<IngredientBox>(bx2, by2, size, size, FoodType::TOMATO));
+	stations.push_back(make_unique<IngredientBox>(bx3, by3, size, size, FoodType::MEAT));
+	stations.push_back(make_unique<IngredientBox>(bx4, by4, size, size, FoodType::BREAD));
+	stations.push_back(make_unique<IngredientBox>(bx5, by5, size, size, FoodType::CHEESE));
+
+	// 左排：切菜板與垃圾桶
+	auto [cx1, cy1] = grid_pos(2, 5);
+	auto [cx2, cy2] = grid_pos(2, 6);
+	auto [tx, ty]   = grid_pos(2, 8);
+	stations.push_back(make_unique<CuttingBoard>(cx1, cy1, size, size));
+	stations.push_back(make_unique<CuttingBoard>(cx2, cy2, size, size));
+	stations.push_back(make_unique<TrashCan>(tx, ty, size, size));
+
+	// 右排：爐具與洗碗槽
+	auto [sx1, sy1] = grid_pos(10, 4);
+	auto [sx2, sy2] = grid_pos(10, 5);
+	auto [skx, sky] = grid_pos(10, 7);
+	stations.push_back(make_unique<Stove>(sx1, sy1, size, size));
+	stations.push_back(make_unique<Stove>(sx2, sy2, size, size));
+	stations.push_back(make_unique<Sink>(skx, sky, size, size));
+
+	// 下排：出餐口
+	auto [dx, dy] = grid_pos(6, 10);
+	stations.push_back(make_unique<DeliveryCounter>(dx, dy, size, size));
+}
+
 void
 Level::update() {
+	// 更新所有廚房工作台（例如爐具烹煮/燒焦計時）
+	for (auto &st : stations) {
+		st->update();
+	}
+
+	// 保留原本怪物生成（之後確定不需要偷吃鼠/顧客沿用 Monster 時再移除）
 	if(monster_spawn_counter) {
 		monster_spawn_counter--;
 		return;
@@ -99,6 +146,11 @@ Level::draw() {
 		int y2 = y1 + LevelSetting::grid_size[level];
 		al_draw_filled_rectangle(x1, y1, x2, y2, al_map_rgb(255, 244, 173));
 	}
+
+	// 畫出所有廚房工作台
+	for (auto &st : stations) {
+		st->draw();
+	}
 }
 
 bool
@@ -108,6 +160,34 @@ Level::is_onroad(const Rectangle &region) {
 			return true;
 	}
 	return false;
+}
+
+bool
+Level::is_blocked(const Rectangle &region) const {
+	for (const auto &st : stations) {
+		if (st->shape && st->shape->overlap(region)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+WorkStation*
+Level::get_interactable_station(const Point &target_pos, float range) const {
+	WorkStation* closest = nullptr;
+	float best_dist = range;
+
+	for (const auto &st : stations) {
+		if (!st->shape) continue;
+		float dx = st->shape->center_x() - target_pos.x;
+		float dy = st->shape->center_y() - target_pos.y;
+		float dist = std::sqrt(dx * dx + dy * dy);
+		if (dist < best_dist) {
+			best_dist = dist;
+			closest = st.get();
+		}
+	}
+	return closest;
 }
 
 Rectangle
