@@ -1,7 +1,7 @@
 #ifndef FOOD_ITEM_H_INCLUDED
 #define FOOD_ITEM_H_INCLUDED
 
-#include "../Object.h"
+#include "Item.h"
 
 enum class FoodType {
     LETTUCE,
@@ -20,11 +20,12 @@ enum class FoodState {
     BURNT     // 燒焦
 };
 
-class FoodItem : public Object {
+class FoodItem : public Item {
 public:
     FoodItem(FoodType type);
-    void draw() override;
-    void draw(int cx, int cy) const;
+    using Item::draw;
+    void draw(int cx, int cy) const override;
+    ItemType getItemType() const override { return ItemType::FOOD; }
 
     FoodType getType() const { return type; }
     FoodState getState() const { return state; }

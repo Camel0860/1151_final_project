@@ -9,10 +9,21 @@ TrashCan::TrashCan(float x, float y, float w, float h)
 
 void TrashCan::interact(Player& chef)
 {
-    // 如果廚師手上有拿東西，直接拿走並讓 unique_ptr 離開函式自動釋放（丟棄）
-    if (chef.hasItem()) {
-        auto discarded = chef.takeItem();
+    if (!chef.hasItem()) return;
+
+    // 1. 拿著盤子：只清空盤內食材，保留盤子本身
+    if (Plate* plate = chef.getHeldPlate()) {
+        plate->clear();
+        return;
     }
+
+    // 2. 拿著食材：直接丟棄（unique_ptr 離開作用域自動釋放）
+    if (chef.isHolding(ItemType::FOOD)) {
+        auto discarded = chef.takeItem();
+        return;
+    }
+
+    // 3. 拿著滅火器：不允許丟進垃圾桶
 }
 
 void TrashCan::draw()
