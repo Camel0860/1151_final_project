@@ -19,7 +19,12 @@ constexpr int tower_img_left_padding = 30;
 constexpr int tower_img_top_padding = 30;
 
 void
-UI::init() {
+UI::menu(){	//起始主選單	
+
+}
+
+void
+UI::init() {	//初始化
 	DataCenter *DC = DataCenter::get_instance();
 	ImageCenter *IC = ImageCenter::get_instance();
 	love = IC->get(love_img_path);
@@ -46,7 +51,7 @@ UI::init() {
 }
 
 void
-UI::update() {
+UI::update() {	//更新狀態
 	DataCenter *DC = DataCenter::get_instance();
 	const Point &mouse = DC->mouse;
 
@@ -126,7 +131,7 @@ UI::update() {
 }
 
 void
-UI::draw() {
+UI::draw() {	//繪製畫面
 	DataCenter *DC = DataCenter::get_instance();
 	FontCenter *FC = FontCenter::get_instance();
 	const Point &mouse = DC->mouse;

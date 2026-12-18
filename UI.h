@@ -13,6 +13,7 @@ public:
 	void init();
 	void update();
 	void draw();
+	void menu();
 private:
 	enum class STATE {
 		HALT, // -> HOVER
