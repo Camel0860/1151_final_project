@@ -219,12 +219,12 @@ Game::game_update() {
 	if(state != STATE::PAUSE) {
 		SC->update();
 		ui->update();
-		if(state != STATE::START && state != STATE::MENU) { { //have to mod
+		if(state != STATE::START && state != STATE::MENU) { 
 			DC->player->update();
 			DC->level->update();
 			OC->update();
 		}
-	}//
+	}
 	// game_update is finished. The states of current frame will be previous states of the next frame.
 	memcpy(DC->prev_key_state, DC->key_state, sizeof(DC->key_state));
 	memcpy(DC->prev_mouse_state, DC->mouse_state, sizeof(DC->mouse_state));
