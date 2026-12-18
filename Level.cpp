@@ -9,13 +9,16 @@
 #include "shapes/Rectangle.h"
 #include <array>
 
-// 引入所有工作台子類別
+// 引入所有工作台子類別與初始盤子
 #include "stations/IngredientBox.h"
 #include "stations/CuttingBoard.h"
 #include "stations/Stove.h"
 #include "stations/TrashCan.h"
 #include "stations/DeliveryCounter.h"
 #include "stations/Sink.h"
+#include "stations/WorkCounter.h"
+#include "stations/ExtinguisherStand.h"
+#include "items/Plate.h"
 
 using namespace std;
 
@@ -80,17 +83,21 @@ Level::init_kitchen(int lvl) {
 		return { gx * size, gy * size };
 	};
 
-	// 上排：食材箱區（生菜、番茄、肉排、麵包、起司）
+	// 上排：食材箱區（生菜、番茄、肉排、麵包、起司）、備料檯與右上角落滅火器架
 	auto [bx1, by1] = grid_pos(2, 2);
 	auto [bx2, by2] = grid_pos(3, 2);
 	auto [bx3, by3] = grid_pos(4, 2);
 	auto [bx4, by4] = grid_pos(5, 2);
 	auto [bx5, by5] = grid_pos(6, 2);
+	auto [wcx0, wcy0] = grid_pos(8, 2);
+	auto [ex, ey] = grid_pos(10, 2);
 	stations.push_back(make_unique<IngredientBox>(bx1, by1, size, size, FoodType::LETTUCE));
 	stations.push_back(make_unique<IngredientBox>(bx2, by2, size, size, FoodType::TOMATO));
 	stations.push_back(make_unique<IngredientBox>(bx3, by3, size, size, FoodType::MEAT));
 	stations.push_back(make_unique<IngredientBox>(bx4, by4, size, size, FoodType::BREAD));
 	stations.push_back(make_unique<IngredientBox>(bx5, by5, size, size, FoodType::CHEESE));
+	stations.push_back(make_unique<WorkCounter>(wcx0, wcy0, size, size));
+	stations.push_back(make_unique<ExtinguisherStand>(ex, ey, size, size));
 
 	// 左排：切菜板與垃圾桶
 	auto [cx1, cy1] = grid_pos(2, 5);
@@ -108,9 +115,19 @@ Level::init_kitchen(int lvl) {
 	stations.push_back(make_unique<Stove>(sx2, sy2, size, size));
 	stations.push_back(make_unique<Sink>(skx, sky, size, size));
 
-	// 下排：出餐口
-	auto [dx, dy] = grid_pos(6, 10);
-	stations.push_back(make_unique<DeliveryCounter>(dx, dy, size, size));
+	// 下排：初始擺有乾淨盤子的工作檯、出餐口，以及出餐口旁的髒盤回收工作檯
+	auto [wcx1, wcy1] = grid_pos(4, 10);
+	auto [wcx2, wcy2] = grid_pos(5, 10);
+	auto [dx, dy]     = grid_pos(6, 10);
+	auto [rcx, rcy]   = grid_pos(7, 10);
+	stations.push_back(make_unique<WorkCounter>(wcx1, wcy1, size, size, make_unique<Plate>()));
+	stations.push_back(make_unique<WorkCounter>(wcx2, wcy2, size, size, make_unique<Plate>()));
+
+	auto delivery = make_unique<DeliveryCounter>(dx, dy, size, size);
+	auto returnCounter = make_unique<WorkCounter>(rcx, rcy, size, size);
+	delivery->setReturnCounter(returnCounter.get());
+	stations.push_back(std::move(delivery));
+	stations.push_back(std::move(returnCounter));
 }
 
 void

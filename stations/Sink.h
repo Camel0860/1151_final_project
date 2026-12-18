@@ -3,25 +3,24 @@
 
 #include "WorkStation.h"
 #include "../items/Plate.h"
+#include <memory>
 
 class Sink : public WorkStation {
 public:
     Sink(float x, float y, float w, float h);
-    ~Sink() override;
+    ~Sink() override = default;
 
     void interact(Player& chef) override;
     void update() override;
     void draw() override;
 
     // 放入髒盤子
-    bool putDirtyPlate(Plate* plate);
-    // 開始/持續清洗（可綁定互動鍵）
+    bool putDirtyPlate(std::unique_ptr<Plate> plate);
+    // 推進清洗進度
     void washStep(float dt = 1.0f / 60.0f);
 
 private:
-    Plate* currentPlate;
-    float washProgress;      // 0.0 ~ 1.0
-    float washDuration;      // 清洗所需秒數
+    float washDuration; // 清洗所需秒數
 };
 
 #endif

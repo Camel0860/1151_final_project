@@ -9,15 +9,39 @@ DeliveryCounter::DeliveryCounter(float x, float y, float w, float h)
 
 void DeliveryCounter::interact(Player& chef)
 {
-    if (!chef.hasItem()) return;
+    // 情況 1：玩家手持乾淨且裝有料理的盤子 -> 接收出餐並產生髒盤子回收到出餐口旁
+    Plate* heldPlate = chef.getHeldPlate();
+    if (heldPlate && !heldPlate->isDirty() && !heldPlate->isEmpty()) {
+        std::unique_ptr<Plate> submitted = chef.takeHeldPlate();
 
-    auto dish = chef.takeItem();
-
-    // 之後對接組員 A 時，把這裡換成呼叫訂單比對函式（例如 DataCenter 的 submitOrder）
-    // 目前先做基礎判定：完成或已裝盤的料理加 50 分，其他算失敗不加分
-    if (dish->getState() == FoodState::DONE || dish->getState() == FoodState::PLATED) {
+        // 待組員對接訂單系統（可透過 submitted->getDishName() 或 submitted->getContents() 比對訂單）
         chef.coin += 50;
         deliveredCount++;
+
+        // 清空料理並轉為髒盤子，退回出餐口旁的工作檯（若暫時被佔用則先疊在出餐口側邊）
+        submitted->clear();
+        submitted->setDirty(true);
+        if (returnCounter && !returnCounter->hasItemOnStation()) {
+            returnCounter->placeItem(std::move(submitted));
+        } else {
+            dirtyPlates.push_back(std::move(submitted));
+        }
+        return;
+    }
+
+    // 情況 2：若出餐口側邊有暫存待回收的髒盤子，空手玩家也可直接拿去洗碗槽
+    if (!chef.hasItem() && !dirtyPlates.empty()) {
+        chef.giveItem(std::move(dirtyPlates.back()));
+        dirtyPlates.pop_back();
+    }
+}
+
+void DeliveryCounter::update()
+{
+    // 一旦出餐口旁的工作檯空出來，自動將暫存的髒盤子放到旁邊檯面上
+    if (!dirtyPlates.empty() && returnCounter && !returnCounter->hasItemOnStation()) {
+        returnCounter->placeItem(std::move(dirtyPlates.back()));
+        dirtyPlates.pop_back();
     }
 }
 
@@ -29,10 +53,15 @@ void DeliveryCounter::draw()
     float cx = shape->center_x();
     float cy = shape->center_y();
 
-    // 黃黑條紋風格出餐口（暫代貼圖）
-    al_draw_filled_rectangle(cx - 22, cy - 18, cx + 22, cy + 18, al_map_rgb(235, 195, 65));
-    al_draw_rectangle(cx - 22, cy - 18, cx + 22, cy + 18, al_map_rgb(120, 90, 25), 2.5f);
+    // 黃黑風格出餐口（暫代貼圖）
+    al_draw_filled_rectangle(cx - 19, cy - 17, cx + 19, cy + 17, al_map_rgb(235, 195, 65));
+    al_draw_rectangle(cx - 19, cy - 17, cx + 19, cy + 17, al_map_rgb(120, 90, 25), 2.5f);
     // 中間畫一個小鈴鐺圖示代表出餐
     al_draw_filled_circle(cx, cy, 8.0f, al_map_rgb(255, 240, 150));
     al_draw_circle(cx, cy, 8.0f, al_map_rgb(140, 110, 30), 1.5f);
+
+    // 若側邊有尚未退出的髒盤子，畫在出餐口右下角提示玩家
+    if (!dirtyPlates.empty()) {
+        dirtyPlates.back()->draw(static_cast<int>(cx + 6), static_cast<int>(cy + 4));
+    }
 }
