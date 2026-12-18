@@ -165,11 +165,33 @@ Game::game_update() {
 		case STATE::MENU: {
         if(DC->key_state[ALLEGRO_KEY_ENTER] &&
            !DC->prev_key_state[ALLEGRO_KEY_ENTER]) {
-            state = STATE::START;
+            state = STATE::LEVEL_SELECT;
         }
         break;
-    }
-		case STATE::START: {
+   		} case STATE::LEVEL_SELECT:		//關卡選擇state
+		{
+			if (DC->key_state[ALLEGRO_KEY_1] &&
+				!DC->prev_key_state[ALLEGRO_KEY_1])
+			{
+				selected_level = 1;
+				state = STATE::START;
+			}
+
+			if (DC->key_state[ALLEGRO_KEY_2] &&
+				!DC->prev_key_state[ALLEGRO_KEY_2])
+			{
+				selected_level = 2;
+				state = STATE::START;
+			}
+
+			if (DC->key_state[ALLEGRO_KEY_ESCAPE] &&
+				!DC->prev_key_state[ALLEGRO_KEY_ESCAPE])
+			{
+				state = STATE::MENU;
+			}
+
+			break;
+		} case STATE::START: {
 			static bool is_played = false;
 			static ALLEGRO_SAMPLE_INSTANCE *instance = nullptr;
 			if(!is_played) {
@@ -195,14 +217,7 @@ Game::game_update() {
 				debug_log("<Game> state: change to PAUSE\n");
 				state = STATE::PAUSE;
 			}
-			if(DC->level->remain_monsters() == 0 && DC->monsters.size() == 0) {
-				debug_log("<Game> state: change to END\n");
-				state = STATE::END;
-			}
-			if(DC->player->HP == 0) {
-				debug_log("<Game> state: change to END\n");
-				state = STATE::END;
-			}
+			
 			break;
 		} case STATE::PAUSE: {
 			if(DC->key_state[ALLEGRO_KEY_P] && !DC->prev_key_state[ALLEGRO_KEY_P]) {
@@ -219,7 +234,7 @@ Game::game_update() {
 	if(state != STATE::PAUSE) {
 		SC->update();
 		ui->update();
-		if(state != STATE::START && state != STATE::MENU) { 
+		if(state == STATE::LEVEL) { 
 			DC->player->update();
 			DC->level->update();
 			OC->update();
@@ -285,9 +300,40 @@ Game::game_draw() {
 	}
 	switch(state) {
 		case STATE::START: {
-		} case STATE::LEVEL: {
+		}
+		case STATE::LEVEL_SELECT:
+		{
+			al_clear_to_color(al_map_rgb(255, 235, 200));
+
+			al_draw_text(
+				FC->caviar_dreams[FontSize::LARGE],
+				al_map_rgb(100, 60, 30),
+				DC->window_width / 2, 100,
+				ALLEGRO_ALIGN_CENTRE,
+				"SELECT LEVEL");
+
+			al_draw_text(
+				FC->caviar_dreams[FontSize::LARGE],
+				al_map_rgb(100, 60, 30),
+				DC->window_width / 2, 250,
+				ALLEGRO_ALIGN_CENTRE,
+				"1. LEVEL 1");
+
+			al_draw_text(
+				FC->caviar_dreams[FontSize::LARGE],
+				al_map_rgb(100, 60, 30),
+				DC->window_width / 2, 350,
+				ALLEGRO_ALIGN_CENTRE,
+				"2. LEVEL 2");
+
 			break;
-		} case STATE::PAUSE: {
+		}
+		case STATE::LEVEL:
+		{
+			break;
+		}
+		case STATE::PAUSE:
+		{
 			// game layout cover
 			al_draw_filled_rectangle(0, 0, DC->window_width, DC->window_height, al_map_rgba(50, 50, 50, 64));
 			al_draw_text(
@@ -295,7 +341,9 @@ Game::game_draw() {
 				DC->window_width/2., DC->window_height/2.,
 				ALLEGRO_ALIGN_CENTRE, "GAME PAUSED");
 			break;
-		} case STATE::END: {
+		}
+		case STATE::END:
+		{
 		}
 	}
 	al_flip_display();

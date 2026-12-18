@@ -25,6 +25,7 @@ private:
 	 */
 	enum class STATE {
 		MENU,  // 進入遊戲後主選單
+		LEVEL_SELECT, //關卡選擇
 		START, // -> LEVEL
 		LEVEL, // -> PAUSE, END
 		PAUSE, // -> LEVEL
@@ -39,6 +40,8 @@ private:
 	ALLEGRO_TIMER *timer;
 	ALLEGRO_EVENT_QUEUE *event_queue;
 	UI *ui;
+
+	int selected_level = 1;	//紀錄選擇第幾關
 };
 
 #endif
