@@ -191,53 +191,127 @@ Game::game_update() {
 			}
 
 			break;
-		} case STATE::START: {
+		} case STATE::START:
+		{
+			// 記錄是否已經播放開場音效
 			static bool is_played = false;
 			static ALLEGRO_SAMPLE_INSTANCE *instance = nullptr;
-			if(!is_played) {
+
+			// 每次進入關卡時只執行一次
+			if (!is_played)
+			{
+
+				// 播放開場音效
 				instance = SC->play(game_start_sound_path, ALLEGRO_PLAYMODE_ONCE);
-				DC->level->load_level(1);
+
+				// 載入玩家選擇的關卡
+				DC->level->load_level(selected_level);
+
+				// 初始化訂單、分數、Combo 及訂單計時
+				DC->orderSystem.start(selected_level, static_cast<int>(DC->FPS));
+				
+				remaining_time = level_time * DC->FPS;	//初始化關卡倒數時間
+
+				// 避免重複初始化
 				is_played = true;
 			}
 
-			if(!SC->is_playing(instance)) {
+			// 開場音效播放完畢後進入遊戲
+			if (!instance || !SC->is_playing(instance))
+			{
 				debug_log("<Game> state: change to LEVEL\n");
+
 				state = STATE::LEVEL;
+
+				// 重設旗標，讓下次進入關卡可以重新初始化
+				is_played = false;
+				instance = nullptr;
 			}
+
 			break;
-		} case STATE::LEVEL: {
+		}
+		case STATE::LEVEL:
+		{
+
+			// 播放背景音樂
 			static bool BGM_played = false;
-			if(!BGM_played) {
+			if (!BGM_played)
+			{
 				background = SC->play(background_sound_path, ALLEGRO_PLAYMODE_LOOP);
 				BGM_played = true;
 			}
 
-			if(DC->key_state[ALLEGRO_KEY_P] && !DC->prev_key_state[ALLEGRO_KEY_P]) {
+			// 按下 P 暫停遊戲
+			if (DC->key_state[ALLEGRO_KEY_P] &&
+				!DC->prev_key_state[ALLEGRO_KEY_P])
+			{
+
 				SC->toggle_playing(background);
 				debug_log("<Game> state: change to PAUSE\n");
 				state = STATE::PAUSE;
+				break;
 			}
-			
+
+			// 以下新增
+
+			// 每幀減少剩餘時間
+			if (remaining_time > 0)
+			{
+				remaining_time--;
+			}
+
+			// 時間結束，進入結算畫面
+			if (remaining_time <= 0)
+			{
+				debug_log("<Game> state: change to END\n");
+				state = STATE::END;
+			}
+
 			break;
-		} case STATE::PAUSE: {
+		}
+		case STATE::PAUSE:
+		{
 			if(DC->key_state[ALLEGRO_KEY_P] && !DC->prev_key_state[ALLEGRO_KEY_P]) {
 				SC->toggle_playing(background);
 				debug_log("<Game> state: change to LEVEL\n");
 				state = STATE::LEVEL;
 			}
 			break;
-		} case STATE::END: {
-			return false;
+		}
+		case STATE::END:
+		{
+
+			// 按 Enter 返回關卡選擇畫面
+			if (DC->key_state[ALLEGRO_KEY_ENTER] &&
+				!DC->prev_key_state[ALLEGRO_KEY_ENTER])
+			{
+
+				state = STATE::LEVEL_SELECT;
+			}
+
+			// 按 R 重新挑戰目前關卡
+			if (DC->key_state[ALLEGRO_KEY_R] &&
+				!DC->prev_key_state[ALLEGRO_KEY_R])
+			{
+
+				state = STATE::START;
+			}
+
+			break;
 		}
 	}
 	// If the game is not paused, we should progress update.
-	if(state != STATE::PAUSE) {
-		SC->update();
-		ui->update();
-		if(state == STATE::LEVEL) { 
-			DC->player->update();
-			DC->level->update();
-			OC->update();
+	if (state != STATE::PAUSE)
+	{
+		SC->update(); // 更新音效
+		ui->update(); // 更新使用者介面
+
+		if (state == STATE::LEVEL)
+		{
+			DC->player->update();	  // 更新玩家
+			DC->level->update();	  // 更新地圖與工作台
+			OC->update();			  // 更新遊戲物件
+			DC->orderSystem.tick(); // 更新訂單倒數及逾時判斷（新增）
 		}
 	}
 	// game_update is finished. The states of current frame will be previous states of the next frame.
@@ -291,11 +365,14 @@ Game::game_draw() {
 				DC->window_width, DC->window_height,
 				al_map_rgb(100, 100, 100));
 		// user interface
-		if(state != STATE::START) {
-			DC->level->draw();
-			DC->player->draw();
-			ui->draw();
-			OC->draw();
+
+		if (state == STATE::LEVEL || state == STATE::PAUSE)
+		{
+			DC->level->draw();	// 繪製地圖
+			DC->player->draw(); // 繪製玩家
+			ui->draw();			// 繪製原本的 UI
+			OC->draw();			// 繪製遊戲物件
+			ui->draw_orders();	// 繪製訂單、分數及剩餘時間（新增）
 		}
 	}
 	switch(state) {

@@ -6,6 +6,7 @@
 #include <allegro5/keycodes.h>
 #include <allegro5/mouse.h>
 #include "../shapes/Point.h"
+#include "../OrderSystem.h"
 
 class Player;
 class Level;
@@ -81,6 +82,9 @@ public:
 	 * @brief Raw list of Monster objects.
 	 * @see Monster
 	 */
+
+	OrderSystem orderSystem;
+	
 	std::vector<Monster*> monsters;
 	/**
 	 * @brief Raw list of Tower objects.

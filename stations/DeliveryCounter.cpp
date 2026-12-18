@@ -1,6 +1,7 @@
 #include "DeliveryCounter.h"
 #include "../Player.h"
 #include <allegro5/allegro_primitives.h>
+#include "../data/DataCenter.h"
 
 DeliveryCounter::DeliveryCounter(float x, float y, float w, float h)
     : WorkStation(x, y, w, h)

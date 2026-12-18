@@ -14,6 +14,9 @@ public:
 	void update();
 	void draw();
 	void menu();
+	
+	void draw_orders();  // 訂單
+	void draw_result();  // 關卡結算畫面
 private:
 	
 	ALLEGRO_BITMAP *love;
