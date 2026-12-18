@@ -37,6 +37,40 @@ Player::Player()
     ));
 }
 
+FoodItem* Player::getHeldFood() const
+{
+    if (!isHolding(ItemType::FOOD)) return nullptr;
+    return dynamic_cast<FoodItem*>(heldItem.get());
+}
+
+Plate* Player::getHeldPlate() const
+{
+    if (!isHolding(ItemType::PLATE)) return nullptr;
+    return dynamic_cast<Plate*>(heldItem.get());
+}
+
+FireExtinguisher* Player::getHeldExtinguisher() const
+{
+    if (!isHolding(ItemType::EXTINGUISHER)) return nullptr;
+    return dynamic_cast<FireExtinguisher*>(heldItem.get());
+}
+
+std::unique_ptr<FoodItem> Player::takeHeldFood()
+{
+    FoodItem* food = getHeldFood();
+    if (!food) return nullptr;
+    heldItem.release();
+    return std::unique_ptr<FoodItem>(food);
+}
+
+std::unique_ptr<Plate> Player::takeHeldPlate()
+{
+    Plate* plate = getHeldPlate();
+    if (!plate) return nullptr;
+    heldItem.release();
+    return std::unique_ptr<Plate>(plate);
+}
+
 Point Player::getInteractPoint() const
 {
     if (!shape) return Point{0, 0};
@@ -117,15 +151,26 @@ void Player::update()
         shape->update_center_y(shape->center_y() + dy);
     }
 
-    // 互動判定：按下 E 或 Space 時觸發面前工作台的 interact()（邊緣觸發，避免連點）
+    // 互動判定：按下 E 或 Space 時觸發面前工作台的 interact()，並記錄持續按住狀態
     bool interactPressed = al_key_down(&keyState, ALLEGRO_KEY_E) || al_key_down(&keyState, ALLEGRO_KEY_SPACE);
+    if (!interactPressed) {
+        suppressHoldUntilRelease = false;
+    }
+
     if (interactPressed && !prevInteractPressed && DC->level) {
         Point target = getInteractPoint();
         WorkStation* station = DC->level->get_interactable_station(target, 45.0f);
         if (station) {
+            Item* itemBefore = heldItem.get();
             station->interact(*this);
+            // 若當次按鍵剛完成「放下／拿起」物品，需放開再按才會進入持續按住加工
+            if (itemBefore != heldItem.get()) {
+                suppressHoldUntilRelease = true;
+            }
         }
     }
+
+    interactHeld = interactPressed && !suppressHoldUntilRelease;
     prevInteractPressed = interactPressed;
 }
 
@@ -162,8 +207,8 @@ void Player::draw()
         al_draw_filled_rectangle(bx, by, bx + barW * (stamina / maxStamina), by + barH, al_map_rgb(255, 210, 60));
     }
 
-    // 如果手上有拿食材，畫在廚師頭頂上方
-    if (holdingItem) {
-        holdingItem->draw(static_cast<int>(cx), static_cast<int>(cy - 28.0f));
+    // 多型繪製手持道具（食材、盤子或滅火器統一畫在廚師頭頂上方）
+    if (heldItem) {
+        heldItem->draw(static_cast<int>(cx), static_cast<int>(cy - 28.0f));
     }
 }

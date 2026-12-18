@@ -1,12 +1,107 @@
 #include "WorkStation.h"
+#include "../Player.h"
+#include "../Level.h"
+#include "../data/DataCenter.h"
 #include "../shapes/Rectangle.h"
 #include <allegro5/allegro_primitives.h>
 
 WorkStation::WorkStation(float x, float y, float w, float h)
     : progress(0.0f)
 {
-    // 建立工作台的矩形碰撞箱（若 Rectangle 建構子需要寬高而非右下座標，再微調成 (x, y, w, h)）
     shape.reset(new Rectangle(x, y, x + w, y + h));
+}
+
+bool WorkStation::placeItem(std::unique_ptr<Item> item)
+{
+    if (itemOnStation || !item) return false;
+    itemOnStation = std::move(item);
+    return true;
+}
+
+FoodItem* WorkStation::getFoodOnStation() const
+{
+    if (!itemOnStation || itemOnStation->getItemType() != ItemType::FOOD) return nullptr;
+    return dynamic_cast<FoodItem*>(itemOnStation.get());
+}
+
+Plate* WorkStation::getPlateOnStation() const
+{
+    if (!itemOnStation || itemOnStation->getItemType() != ItemType::PLATE) return nullptr;
+    return dynamic_cast<Plate*>(itemOnStation.get());
+}
+
+std::unique_ptr<FoodItem> WorkStation::takeFoodFromStation()
+{
+    FoodItem* food = getFoodOnStation();
+    if (!food) return nullptr;
+    itemOnStation.release();
+    return std::unique_ptr<FoodItem>(food);
+}
+
+std::unique_ptr<Plate> WorkStation::takePlateFromStation()
+{
+    Plate* plate = getPlateOnStation();
+    if (!plate) return nullptr;
+    itemOnStation.release();
+    return std::unique_ptr<Plate>(plate);
+}
+
+bool WorkStation::tryPlateTransfer(Player& chef)
+{
+    // 方向 1：玩家手持乾淨且未滿的盤子 + 工作台上有已處理完成（CHOPPED / DONE）的食材 -> 直接裝進玩家盤中
+    Plate* heldPlate = chef.getHeldPlate();
+    FoodItem* stationFood = getFoodOnStation();
+    if (heldPlate && stationFood && heldPlate->canAddFood(stationFood)) {
+        heldPlate->addFood(takeFoodFromStation());
+        progress = 0.0f;
+        return true;
+    }
+
+    // 方向 2：玩家手持已處理完成的食材 + 工作台上有乾淨且未滿的盤子 -> 放入桌上的盤中
+    FoodItem* heldFood = chef.getHeldFood();
+    Plate* stationPlate = getPlateOnStation();
+    if (heldFood && stationPlate && stationPlate->canAddFood(heldFood)) {
+        stationPlate->addFood(chef.takeHeldFood());
+        return true;
+    }
+
+    return false;
+}
+
+Player* WorkStation::getInteractingChef() const
+{
+    DataCenter* DC = DataCenter::get_instance();
+    if (!DC || !DC->player || !DC->level) return nullptr;
+    if (!DC->player->isInteractHeld()) return nullptr;
+
+    Point target = DC->player->getInteractPoint();
+    if (DC->level->get_interactable_station(target, 45.0f) == this) {
+        return DC->player;
+    }
+    return nullptr;
+}
+
+void WorkStation::drawItemOnStation() const
+{
+    if (!itemOnStation || !shape) return;
+    itemOnStation->draw(static_cast<int>(shape->center_x()), static_cast<int>(shape->center_y()));
+}
+
+void WorkStation::drawProgressBar(ALLEGRO_COLOR fillColor) const
+{
+    if (progress <= 0.0f || !shape) return;
+
+    float cx = shape->center_x();
+    float cy = shape->center_y();
+    float barW = 44.0f;
+    float barH = 6.0f;
+    float left = cx - barW / 2.0f;
+    float top = cy - 34.0f;
+
+    float ratio = (progress > 1.0f) ? 1.0f : progress;
+    al_draw_filled_rectangle(left, top, left + barW, top + barH, al_map_rgb(50, 50, 50));
+    al_draw_filled_rectangle(left, top, left + barW * ratio, top + barH, fillColor);
+    al_draw_rectangle(left, top, left + barW, top + barH, al_map_rgb(20, 20, 20), 1.0f);
 }
 
 void WorkStation::draw()
@@ -17,27 +112,9 @@ void WorkStation::draw()
     float cy = shape->center_y();
 
     // 暫時用灰棕色方塊代表工作台本體（之後可換成 ImageCenter 貼圖）
-    al_draw_filled_rectangle(cx - 24, cy - 24, cx + 24, cy + 24, al_map_rgb(130, 100, 75));
-    al_draw_rectangle(cx - 24, cy - 24, cx + 24, cy + 24, al_map_rgb(80, 60, 45), 2.0f);
+    al_draw_filled_rectangle(cx - 20, cy - 20, cx + 20, cy + 20, al_map_rgb(130, 100, 75));
+    al_draw_rectangle(cx - 20, cy - 20, cx + 20, cy + 20, al_map_rgb(80, 60, 45), 2.0f);
 
-    // 如果工作台上有放食材，就把它畫出來
-    if (itemOnStation) {
-        itemOnStation->draw();
-    }
-
-    // 如果正在加工（進度 > 0），就在工作台上方畫一條進度條
-    if (progress > 0.0f) {
-        float barW = 44.0f;
-        float barH = 6.0f;
-        float left = cx - barW / 2.0f;
-        float top = cy - 34.0f;
-
-        // 進度條底色（深灰）
-        al_draw_filled_rectangle(left, top, left + barW, top + barH, al_map_rgb(50, 50, 50));
-        // 進度條填充（綠色，上限鎖在 1.0）
-        float ratio = (progress > 1.0f) ? 1.0f : progress;
-        al_draw_filled_rectangle(left, top, left + barW * ratio, top + barH, al_map_rgb(80, 220, 100));
-        // 進度條外框
-        al_draw_rectangle(left, top, left + barW, top + barH, al_map_rgb(20, 20, 20), 1.0f);
-    }
+    drawItemOnStation();
+    drawProgressBar(al_map_rgb(80, 220, 100));
 }
