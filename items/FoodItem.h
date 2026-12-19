@@ -29,11 +29,20 @@ public:
 
     FoodType getType() const { return type; }
     FoodState getState() const { return state; }
-    void setState(FoodState newState) { state = newState; }
+    // 裝盤後仍可取得原本的加工狀態，供訂單比對。
+    FoodState getPreparedState() const {
+        return state == FoodState::PLATED ? preparedState : state;
+    }
+    void setState(FoodState newState) {
+        if (newState == FoodState::PLATED && state != FoodState::PLATED)
+            preparedState = state;
+        state = newState;
+    }
 
 private:
     FoodType type;
     FoodState state = FoodState::RAW;
+    FoodState preparedState = FoodState::RAW;
 };
 
 #endif

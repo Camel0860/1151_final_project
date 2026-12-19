@@ -49,13 +49,7 @@ UI::draw() {	//繪製畫面
 	for(int i = 1; i <= player_HP; ++i) {
 		al_draw_bitmap(love, game_field_length - (love_width + love_img_padding) * i, love_img_padding, 0);
 	}
-	// draw coin
-	const int &player_coin = DC->player->coin;
-	al_draw_textf(
-		FC->courier_new[FontSize::MEDIUM], al_map_rgb(0, 0, 0),
-		game_field_length+love_img_padding, love_img_padding,
-		ALLEGRO_ALIGN_LEFT, "coin: %5d", player_coin);
-	
+
 }
 
 void UI::draw_orders()
@@ -93,10 +87,10 @@ void UI::draw_orders()
         ALLEGRO_ALIGN_CENTRE,
         "Time: %02d:%02d", time / 60, time % 60);
 
-    // 顯示目前分數
+    // 顯示本關營業額
     al_draw_textf(font, black, 700, 55,
         ALLEGRO_ALIGN_CENTRE,
-        "Score: %d", order.score);
+        "Money: $%d", order.score);
 
     // 顯示目前 Combo
     al_draw_textf(font, black, 700, 95,
@@ -149,4 +143,15 @@ void UI::draw_orders()
             color
         );
     }
+    // 出餐結果提示（約一秒）
+    if (order.notice > 0) {
+        if (order.bonus > 0) {
+            al_draw_textf(font, green, 700, 555,
+                ALLEGRO_ALIGN_CENTRE, "+$%d", order.bonus);
+        } else {
+            al_draw_text(font, red, 700, 555,
+                ALLEGRO_ALIGN_CENTRE, "Wrong dish");
+        }
+    }
+
 }

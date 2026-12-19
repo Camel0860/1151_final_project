@@ -10,9 +10,7 @@
 // fixed settings
 namespace PlayerSetting {
     constexpr int init_HP = 3;
-    constexpr int init_coin = 100;
-    constexpr int coin_freq = 60;
-    constexpr int coin_increase = 5;
+    constexpr int init_coin = 0;
     constexpr float init_x = 300.0f;
     constexpr float init_y = 300.0f;
     constexpr float size = 40.0f;
@@ -24,10 +22,6 @@ namespace PlayerSetting {
 Player::Player()
     : HP(PlayerSetting::init_HP), coin(PlayerSetting::init_coin)
 {
-    this->coin_freq = PlayerSetting::coin_freq;
-    this->coin_increase = PlayerSetting::coin_increase;
-    coin_counter = PlayerSetting::coin_freq;
-
     // 建立廚師的 40x40 碰撞箱
     shape.reset(new Rectangle(
         PlayerSetting::init_x,
@@ -87,13 +81,6 @@ Point Player::getInteractPoint() const
 
 void Player::update()
 {
-    // 暫時保留原本模板的金幣邏輯
-    if (coin_counter) --coin_counter;
-    else {
-        coin += coin_increase;
-        coin_counter = coin_freq;
-    }
-
     if (!shape) return;
 
     ALLEGRO_KEYBOARD_STATE keyState;

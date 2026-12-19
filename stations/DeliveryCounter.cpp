@@ -15,9 +15,11 @@ void DeliveryCounter::interact(Player& chef)
     if (heldPlate && !heldPlate->isDirty() && !heldPlate->isEmpty()) {
         std::unique_ptr<Plate> submitted = chef.takeHeldPlate();
 
-        // 待組員對接訂單系統（可透過 submitted->getDishName() 或 submitted->getContents() 比對訂單）
-        chef.coin += 50;
-        deliveredCount++;
+        // 用同一份訂單系統判定出餐，成功才加營業額。
+        auto& order = DataCenter::get_instance()->orderSystem;
+        if (order.submit(*submitted)) {
+            deliveredCount++;
+        }
 
         // 清空料理並轉為髒盤子，退回出餐口旁的工作檯（若暫時被佔用則先疊在出餐口側邊）
         submitted->clear();
