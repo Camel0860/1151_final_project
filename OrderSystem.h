@@ -3,6 +3,7 @@
 #include <array>
 #include <vector>
 #include <cstdio>
+#include <random>
 
 struct OrderSystem {
     struct Ingredient {
@@ -17,7 +18,7 @@ struct OrderSystem {
         int left;
     };
     std::array<Ticket, 3> tickets{};
-    int fps=60, level=1, left=0, duration=0, next=0;
+    int fps=60, level=1, left=0, duration=0;
     // score ：本關營業額，由成功出餐累積。
     int score=0, completed=0, missed=0, wrong=0, combo=0, best=0;
     int notice=0, bonus=0;
@@ -30,15 +31,65 @@ struct OrderSystem {
     void refill(Ticket& t) {
         // 菜單格式：食材清單、菜名、基本售價、剩餘幀數。
         // 新增菜色只要在此加一筆。每道菜最多 Plate::MAX_ITEMS 份食材。
-        static const std::vector<Ticket> menu = {
-            {{{FoodType::LETTUCE, FoodState::CHOPPED}}, "Cut lettuce", 50, 0},
-            {{{FoodType::TOMATO, FoodState::CHOPPED}}, "Cut tomato", 50, 0},
-            {{{FoodType::MEAT, FoodState::DONE}}, "Cook meat", 50, 0},
-            // 取消下方兩行的註解即可加入沙拉。
-            // {{{FoodType::LETTUCE, FoodState::CHOPPED},
-            //   {FoodType::TOMATO, FoodState::CHOPPED}}, "Salad", 80, 0},
+        static const Ticket salad = {
+            {{FoodType::LETTUCE, FoodState::CHOPPED}},
+            "Salad",
+            50,
+            0
         };
-        t = menu[next++ % menu.size()];
+
+        static const Ticket tomatosalad = {
+            {{FoodType::LETTUCE, FoodState::CHOPPED},
+            {FoodType::TOMATO, FoodState::CHOPPED}},
+            "Tomato Salad",
+            50,
+            0
+        };
+
+        static const Ticket burger = {
+            {{FoodType::BREAD, FoodState::RAW},
+            {FoodType::MEAT, FoodState::DONE}},
+            "Burger",
+            50,
+            0
+        };
+
+        static const Ticket cheseburger = {
+            {{FoodType::BREAD, FoodState::RAW},
+            {FoodType::MEAT, FoodState::DONE},{FoodType::CHEESE, FoodState::CHOPPED}},
+            "Cheese Burger",
+            50,
+            0
+        };
+
+        static const Ticket classicburger = {
+            {{FoodType::BREAD, FoodState::RAW},
+            {FoodType::MEAT, FoodState::DONE},
+            {FoodType::TOMATO, FoodState::CHOPPED},
+            {FoodType::LETTUCE, FoodState::CHOPPED}},
+            "Classic Burger",
+            50,
+            0
+        };
+
+        // ===== 各關卡菜單 =====
+
+        static const std::vector<Ticket> level1Menu = {
+            salad, tomatosalad};
+
+        static const std::vector<Ticket> level2Menu = {
+            cheseburger, tomatosalad, classicburger};
+
+        // ===== 根據關卡選擇菜單 =====
+
+        const auto &menu = (level == 1) ? level1Menu : level2Menu;
+
+        // ===== 隨機抽取訂單 =====
+
+        static std::mt19937 rng(std::random_device{}());
+        std::uniform_int_distribution<std::size_t> pick(0, menu.size() - 1);
+
+        t = menu[pick(rng)];
         t.left = duration;
     }
 
