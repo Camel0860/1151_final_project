@@ -50,13 +50,7 @@ UI::draw() {	//繪製畫面
 		al_draw_bitmap(love, game_field_length - (love_width + love_img_padding) * i, love_img_padding, 0);
 	}
 
-    auto* station=DC->level->get_interactable_station(DC->player->getInteractPoint(),45.0f);
-    if(station && station->shape) {
-        auto font=FC->caviar_dreams[FontSize::SMALL];
-        float x=station->shape->center_x(), y=station->shape->center_y()-35;
-        al_draw_filled_rectangle(x-42,y-2,x+42,y+15,al_map_rgb(60,40,30));
-        al_draw_text(font,al_map_rgb(255,255,255),x,y,ALLEGRO_ALIGN_CENTRE,"E / Space");
-    }
+    
 }
 
 void UI::draw_orders()
