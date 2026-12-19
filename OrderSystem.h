@@ -21,6 +21,11 @@ struct OrderSystem {
     // score ：本關營業額，由成功出餐累積。
     int score=0, completed=0, missed=0, wrong=0, combo=0, best=0;
     int notice=0, bonus=0;
+    int sales=0, tips=0, fines=0;
+    int expiredNotice=0;
+    int totalFrames=0, target=150;
+    static constexpr int lateFee=20;
+    bool passed() const { return left==0 && score>=target; }
 
     void refill(Ticket& t) {
         // 菜單格式：食材清單、菜名、基本售價、剩餘幀數。
@@ -64,7 +69,9 @@ struct OrderSystem {
         *this = OrderSystem{};
         level=number;
         fps=rate;
-        left=120*fps;
+        totalFrames=(level==1 ? 120 : 150)*fps;
+        left=totalFrames;
+        target=(level==1 ? 150 : 250);
         duration=(level==1 ? 45 : 35)*fps;
         for (int i=0;i<3;++i) {
             refill(tickets[i]);
@@ -90,6 +97,8 @@ struct OrderSystem {
         }
         bonus=match->price+10*(combo<5 ? combo : 5);
         score+=bonus;
+        sales+=match->price;
+        tips+=bonus-match->price;
         ++completed;
         if(++combo>best) best=combo;
         refill(*match);
@@ -98,17 +107,21 @@ struct OrderSystem {
     void tick() {
         if(left<=0) return;
         if(notice>0) --notice;
-        if(--left==0) return; // 結束時不把尚未過期的訂單算成漏單
+        if(expiredNotice>0) --expiredNotice;
+        --left; // 只處罰確實到期的訂單
         for(auto& t:tickets) {
             if(--t.left==0) {
                 ++missed;
+                fines+=lateFee;
+                score-=lateFee;
+                expiredNotice=fps;
                 combo=0;
-                refill(t);
+                if(left>0) refill(t);
             }
         }
     }
     int seconds(int frames) const { return (frames+fps-1)/fps; }
-    int stars() const { return (score>=150)+(score>=300)+(score>=500); }
+    int stars() const { return (score>=target)+(score>=target+150)+(score>=target+350); }
 };
 inline OrderSystem& orders() {
     static OrderSystem current;

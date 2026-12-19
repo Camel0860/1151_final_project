@@ -163,6 +163,7 @@ Game::game_update() {
 
 	switch(state) {
 		case STATE::MENU: {
+        if(DC->key_state[ALLEGRO_KEY_ESCAPE] && !DC->prev_key_state[ALLEGRO_KEY_ESCAPE]) return false;
         if(DC->key_state[ALLEGRO_KEY_ENTER] &&
            !DC->prev_key_state[ALLEGRO_KEY_ENTER]) {
             state = STATE::LEVEL_SELECT;
@@ -177,7 +178,7 @@ Game::game_update() {
 				state = STATE::START;
 			}
 
-			if (DC->key_state[ALLEGRO_KEY_2] &&
+			if (unlocked_level >= 2 && DC->key_state[ALLEGRO_KEY_2] &&
 				!DC->prev_key_state[ALLEGRO_KEY_2])
 			{
 				selected_level = 2;
@@ -210,7 +211,8 @@ Game::game_update() {
 				// 初始化訂單、分數、Combo 及訂單計時
 				DC->orderSystem.start(selected_level, static_cast<int>(DC->FPS));
 				
-				remaining_time = level_time * DC->FPS;	//初始化關卡倒數時間
+				delete DC->player;
+                DC->player = new Player();
 
 				// 避免重複初始化
 				is_played = true;
@@ -234,11 +236,10 @@ Game::game_update() {
 		{
 
 			// 播放背景音樂
-			static bool BGM_played = false;
-			if (!BGM_played)
+			if (!background)
 			{
 				background = SC->play(background_sound_path, ALLEGRO_PLAYMODE_LOOP);
-				BGM_played = true;
+				
 			}
 
 			// 按下 P 暫停遊戲
@@ -246,42 +247,32 @@ Game::game_update() {
 				!DC->prev_key_state[ALLEGRO_KEY_P])
 			{
 
-				SC->toggle_playing(background);
+				if(background) SC->toggle_playing(background);
 				debug_log("<Game> state: change to PAUSE\n");
 				state = STATE::PAUSE;
 				break;
 			}
 
-			// 以下新增
-
-			// 每幀減少剩餘時間
-			if (remaining_time > 0)
-			{
-				remaining_time--;
-			}
-
-			// 時間結束，進入結算畫面
-			if (remaining_time <= 0)
-			{
-				debug_log("<Game> state: change to END\n");
-				state = STATE::END;
-			}
 
 			break;
 		}
-		case STATE::PAUSE:
-		{
-			if(DC->key_state[ALLEGRO_KEY_P] && !DC->prev_key_state[ALLEGRO_KEY_P]) {
-				SC->toggle_playing(background);
-				debug_log("<Game> state: change to LEVEL\n");
-				state = STATE::LEVEL;
-			}
-			break;
-		}
+        case STATE::PAUSE: {
+            if (DC->key_state[ALLEGRO_KEY_R] && !DC->prev_key_state[ALLEGRO_KEY_R]) {
+                if(background) { al_stop_sample_instance(background); al_set_sample_instance_position(background,0); al_set_sample_instance_playmode(background,ALLEGRO_PLAYMODE_ONCE); } background=nullptr; state=STATE::START;
+            } else if (DC->key_state[ALLEGRO_KEY_ESCAPE] && !DC->prev_key_state[ALLEGRO_KEY_ESCAPE]) {
+                if(background) { al_stop_sample_instance(background); al_set_sample_instance_position(background,0); al_set_sample_instance_playmode(background,ALLEGRO_PLAYMODE_ONCE); } background=nullptr; state=STATE::MENU;
+            } else if (DC->key_state[ALLEGRO_KEY_P] && !DC->prev_key_state[ALLEGRO_KEY_P]) {
+                if(background) SC->toggle_playing(background);
+                state=STATE::LEVEL;
+            }
+            break;
+        }
 		case STATE::END:
 		{
 
-			// 按 Enter 返回關卡選擇畫面
+			if (DC->key_state[ALLEGRO_KEY_ESCAPE] && !DC->prev_key_state[ALLEGRO_KEY_ESCAPE]) { state=STATE::MENU; break; }
+            if (DC->key_state[ALLEGRO_KEY_N] && !DC->prev_key_state[ALLEGRO_KEY_N] && DC->orderSystem.passed() && selected_level<2) { ++selected_level; state=STATE::START; break; }
+            // 按 Enter 返回關卡選擇畫面
 			if (DC->key_state[ALLEGRO_KEY_ENTER] &&
 				!DC->prev_key_state[ALLEGRO_KEY_ENTER])
 			{
@@ -311,7 +302,13 @@ Game::game_update() {
 			DC->player->update();	  // 更新玩家
 			DC->level->update();	  // 更新地圖與工作台
 			OC->update();			  // 更新遊戲物件
-			DC->orderSystem.tick(); // 更新訂單倒數及逾時判斷（新增）
+			DC->orderSystem.tick();
+            if(DC->orderSystem.left<=0) {
+                if(DC->orderSystem.passed() && selected_level==1) unlocked_level=2;
+                if(background) { al_stop_sample_instance(background); al_set_sample_instance_position(background,0); al_set_sample_instance_playmode(background,ALLEGRO_PLAYMODE_ONCE); }
+                background=nullptr;
+                state=STATE::END;
+            }
 		}
 	}
 	// game_update is finished. The states of current frame will be previous states of the next frame.
@@ -348,6 +345,7 @@ Game::game_draw() {
 			DC->window_height,
 			0);
 
+        al_draw_text(FC->caviar_dreams[FontSize::MEDIUM], al_map_rgb(255,255,255), DC->window_width/2, 550, ALLEGRO_ALIGN_CENTRE, "Enter: Start   Esc: Quit");
 		al_flip_display();
 		return;
 	}
@@ -401,7 +399,7 @@ Game::game_draw() {
 				al_map_rgb(100, 60, 30),
 				DC->window_width / 2, 350,
 				ALLEGRO_ALIGN_CENTRE,
-				"2. LEVEL 2");
+				unlocked_level>=2 ? "2. LEVEL 2" : "2. LEVEL 2 (Locked)");
 
 			break;
 		}
@@ -417,10 +415,12 @@ Game::game_draw() {
 				FC->caviar_dreams[FontSize::LARGE], al_map_rgb(255, 255, 255),
 				DC->window_width/2., DC->window_height/2.,
 				ALLEGRO_ALIGN_CENTRE, "GAME PAUSED");
+            al_draw_text(FC->caviar_dreams[FontSize::MEDIUM], al_map_rgb(255,255,255), DC->window_width/2, 360, ALLEGRO_ALIGN_CENTRE, "P: Resume   R: Retry   Esc: Menu");
 			break;
 		}
 		case STATE::END:
 		{
+            ui->draw_result();
 		}
 	}
 	al_flip_display();

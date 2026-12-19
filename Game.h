@@ -43,8 +43,7 @@ private:
 
 	int selected_level = 1;	//紀錄選擇第幾關
 
-	int remaining_time = 0; // 關卡剩餘時間（以幀為單位）
-	int level_time = 120;   // 每關遊戲時間（秒）
+	int unlocked_level = 1; // 本次執行期間的解鎖進度
 };
 
 #endif
