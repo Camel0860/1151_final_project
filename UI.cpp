@@ -14,11 +14,6 @@
 
 #include "Level.h"
 
-// fixed settings
-constexpr char love_img_path[] = "./assets/image/love.png";
-constexpr int love_img_padding = 5;
-
-
 void
 UI::menu(){	//起始主選單	
 
@@ -26,10 +21,7 @@ UI::menu(){	//起始主選單
 
 void
 UI::init() {	//初始化
-	DataCenter *DC = DataCenter::get_instance();
-	ImageCenter *IC = ImageCenter::get_instance();
-	love = IC->get(love_img_path);
-	
+	love = nullptr;
 }
 
 void
@@ -39,18 +31,7 @@ UI::update() {	//更新狀態
 
 void
 UI::draw() {	//繪製畫面
-	DataCenter *DC = DataCenter::get_instance();
-	FontCenter *FC = FontCenter::get_instance();
-	const Point &mouse = DC->mouse;
-	// draw HP
-	const int &game_field_length = DC->game_field_length;
-	const int &player_HP = DC->player->HP;
-	int love_width = al_get_bitmap_width(love);
-	for(int i = 1; i <= player_HP; ++i) {
-		al_draw_bitmap(love, game_field_length - (love_width + love_img_padding) * i, love_img_padding, 0);
-	}
-
-    
+	// 舊塔防愛心血量已移除，廚房模式 UI 統一由 draw_orders() 與 draw_result() 繪製
 }
 
 void UI::draw_orders()

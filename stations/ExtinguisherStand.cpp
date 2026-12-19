@@ -1,7 +1,6 @@
 #include "ExtinguisherStand.h"
 #include "../Player.h"
 #include "../items/FireExtinguisher.h"
-#include <allegro5/allegro_primitives.h>
 
 ExtinguisherStand::ExtinguisherStand(float x, float y, float w, float h)
     : WorkStation(x, y, w, h)
@@ -26,15 +25,6 @@ void ExtinguisherStand::interact(Player& chef)
 
 void ExtinguisherStand::draw()
 {
-    if (!shape) return;
-
-    float cx = shape->center_x();
-    float cy = shape->center_y();
-
-    // 紅白消防底座標示滅火器專用架
-    al_draw_filled_rectangle(cx - 20, cy - 20, cx + 20, cy + 20, al_map_rgb(90, 45, 45));
-    al_draw_rectangle(cx - 20, cy - 20, cx + 20, cy + 20, al_map_rgb(220, 60, 60), 2.5f);
-    al_draw_circle(cx, cy, 13.0f, al_map_rgb(230, 190, 190), 1.5f);
-
+    drawStationSprite("./assets/image/kitchen/station_extinguisher_stand.png");
     drawItemOnStation();
 }

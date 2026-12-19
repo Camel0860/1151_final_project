@@ -44,7 +44,8 @@ protected:
     // 若玩家正對著此工作台且持續按住互動鍵（E / Space），回傳該 Player 指標，否則回傳 nullptr
     Player* getInteractingChef() const;
 
-    // 繪製桌面上的道具與上方進度條
+    // 繪製工作台貼圖、桌面上的道具與上方進度條
+    void drawStationSprite(const char* imgPath) const;
     void drawItemOnStation() const;
     void drawProgressBar(ALLEGRO_COLOR fillColor) const;
 

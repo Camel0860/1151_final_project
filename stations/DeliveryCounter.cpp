@@ -1,6 +1,5 @@
 #include "DeliveryCounter.h"
 #include "../Player.h"
-#include <allegro5/allegro_primitives.h>
 #include "../data/DataCenter.h"
 
 DeliveryCounter::DeliveryCounter(float x, float y, float w, float h)
@@ -50,21 +49,14 @@ void DeliveryCounter::update()
 
 void DeliveryCounter::draw()
 {
-    WorkStation::draw();
     if (!shape) return;
 
-    float cx = shape->center_x();
-    float cy = shape->center_y();
-
-    // 黃黑風格出餐口（暫代貼圖）
-    al_draw_filled_rectangle(cx - 19, cy - 17, cx + 19, cy + 17, al_map_rgb(235, 195, 65));
-    al_draw_rectangle(cx - 19, cy - 17, cx + 19, cy + 17, al_map_rgb(120, 90, 25), 2.5f);
-    // 中間畫一個小鈴鐺圖示代表出餐
-    al_draw_filled_circle(cx, cy, 8.0f, al_map_rgb(255, 240, 150));
-    al_draw_circle(cx, cy, 8.0f, al_map_rgb(140, 110, 30), 1.5f);
+    drawStationSprite("./assets/image/kitchen/station_delivery.png");
 
     // 若側邊有尚未退出的髒盤子，畫在出餐口右下角提示玩家
     if (!dirtyPlates.empty()) {
+        float cx = shape->center_x();
+        float cy = shape->center_y();
         dirtyPlates.back()->draw(static_cast<int>(cx + 6), static_cast<int>(cy + 4));
     }
 }

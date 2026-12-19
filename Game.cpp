@@ -141,8 +141,8 @@ Game::game_init() {
 
 	DC->level->init();
 
-	// game start
-	background = IC->get(background_img_path);
+	// game start（廚房背景改由 Level::draw() 繪製 ground.png，不再載入舊 StartBackground.jpg）
+	background = nullptr;
 	debug_log("Game state: change to MENU\n");
 	state = STATE::MENU;
 	al_start_timer(timer);
@@ -351,7 +351,8 @@ Game::game_draw() {
 	}
 	if(state != STATE::END) {
 		// background
-		al_draw_bitmap(background, 0, 0, 0);
+		if(background)
+			al_draw_bitmap(background, 0, 0, 0);
 		if(DC->game_field_length < DC->window_width)
 			al_draw_filled_rectangle(
 				DC->game_field_length, 0,

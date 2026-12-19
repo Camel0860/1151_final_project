@@ -4,6 +4,7 @@
 #include "Utils.h"
 #include "monsters/Monster.h"
 #include "data/DataCenter.h"
+#include "data/ImageCenter.h"
 #include <allegro5/allegro_primitives.h>
 #include "shapes/Point.h"
 #include "shapes/Rectangle.h"
@@ -132,37 +133,33 @@ Level::init_kitchen(int lvl) {
 
 void
 Level::update() {
-	// 更新所有廚房工作台（例如爐具烹煮/燒焦計時）
+	// 更新所有廚房工作台（例如爐具烹煮/燒焦/滅火計時、切菜、洗碗）
 	for (auto &st : stations) {
 		st->update();
 	}
-	/*
-	// 保留原本怪物生成（之後確定不需要偷吃鼠/顧客沿用 Monster 時再移除）
-	if(monster_spawn_counter) {
-		monster_spawn_counter--;
-		return;
-	}
-	DataCenter *DC = DataCenter::get_instance();
-
-	for(size_t i = 0; i < num_of_monsters.size(); ++i) {
-		if(num_of_monsters[i] == 0) continue;
-		DC->monsters.emplace_back(Monster::create_monster(static_cast<MonsterType>(i), DC->level->get_road_path()));
-		num_of_monsters[i]--;
-		break;
-	}
-	monster_spawn_counter = LevelSetting::monster_spawn_rate;
-	*/
 }
 
 void
 Level::draw() {
 	if(level == -1) return;
-	for(auto &[i, j] : road_path) {
-		int x1 = i * LevelSetting::grid_size[level];
-		int y1 = j * LevelSetting::grid_size[level];
-		int x2 = x1 + LevelSetting::grid_size[level];
-		int y2 = y1 + LevelSetting::grid_size[level];
-		al_draw_filled_rectangle(x1, y1, x2, y2, al_map_rgb(255, 244, 173));
+
+	// 以 ground.png 平鋪繪製廚房地板
+	ALLEGRO_BITMAP* groundBmp = ImageCenter::get_instance()->get("./assets/image/kitchen/ground.png");
+	if (groundBmp) {
+		float tileSize = static_cast<float>(LevelSetting::grid_size[level]);
+		int srcW = al_get_bitmap_width(groundBmp);
+		int srcH = al_get_bitmap_height(groundBmp);
+		for (int gy = 0; gy < grid_h; ++gy) {
+			for (int gx = 0; gx < grid_w; ++gx) {
+				al_draw_scaled_bitmap(
+					groundBmp,
+					0, 0, srcW, srcH,
+					gx * tileSize, gy * tileSize,
+					tileSize, tileSize,
+					0
+				);
+			}
+		}
 	}
 
 	// 畫出所有廚房工作台

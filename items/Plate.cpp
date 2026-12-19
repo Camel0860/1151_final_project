@@ -1,5 +1,6 @@
 #include "Plate.h"
-#include <allegro5/allegro_primitives.h>
+#include "../data/ImageCenter.h"
+#include <allegro5/allegro.h>
 
 Plate::Plate()
     : dirty(false)
@@ -51,17 +52,23 @@ std::string Plate::getDishName() const
 
 void Plate::draw(int cx, int cy) const
 {
-    if (dirty) {
-        // 髒盤子：灰褐色底 + 污漬點
-        al_draw_filled_circle(cx, cy, 17, al_map_rgb(135, 110, 85));
-        al_draw_circle(cx, cy, 17, al_map_rgb(70, 55, 40), 2.0f);
-        al_draw_filled_circle(cx - 5, cy - 3, 3, al_map_rgb(95, 75, 55));
-        al_draw_filled_circle(cx + 4, cy + 4, 2.5f, al_map_rgb(95, 75, 55));
-    } else {
-        // 乾淨盤子：白底灰邊與內圈
-        al_draw_filled_circle(cx, cy, 17, al_map_rgb(248, 248, 248));
-        al_draw_circle(cx, cy, 17, al_map_rgb(160, 160, 165), 2.0f);
-        al_draw_circle(cx, cy, 12, al_map_rgb(215, 215, 220), 1.0f);
+    const char* imgPath = dirty
+        ? "./assets/image/kitchen/plate_dirty.png"
+        : "./assets/image/kitchen/plate_clean.png";
+    ALLEGRO_BITMAP* bmp = ImageCenter::get_instance()->get(imgPath);
+    if (bmp) {
+        constexpr float size = 34.0f;
+        al_draw_scaled_bitmap(
+            bmp,
+            0, 0,
+            al_get_bitmap_width(bmp),
+            al_get_bitmap_height(bmp),
+            cx - size / 2.0f,
+            cy - size / 2.0f,
+            size,
+            size,
+            0
+        );
     }
 
     // 疊層畫出盤上食材

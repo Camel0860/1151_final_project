@@ -1,6 +1,5 @@
 #include "Sink.h"
 #include "../Player.h"
-#include <allegro5/allegro_primitives.h>
 
 Sink::Sink(float x, float y, float w, float h)
     : WorkStation(x, y, w, h),
@@ -70,17 +69,7 @@ void Sink::update()
 
 void Sink::draw()
 {
-    WorkStation::draw();
-    if (!shape) return;
-
-    float cx = shape->center_x();
-    float cy = shape->center_y();
-
-    // 不鏽鋼外框與藍色水槽
-    al_draw_filled_rectangle(cx - 17, cy - 17, cx + 17, cy + 17, al_map_rgb(175, 185, 195));
-    al_draw_filled_rectangle(cx - 14, cy - 13, cx + 14, cy + 14, al_map_rgb(80, 150, 200));
-    al_draw_filled_rectangle(cx - 3, cy - 18, cx + 3, cy - 12, al_map_rgb(110, 120, 130));
-
+    drawStationSprite("./assets/image/kitchen/station_sink.png");
     drawItemOnStation();
     drawProgressBar(al_map_rgb(90, 205, 255));
 }
