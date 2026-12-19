@@ -1,6 +1,5 @@
 #include "CuttingBoard.h"
 #include "../Player.h"
-#include <allegro5/allegro_primitives.h>
 
 CuttingBoard::CuttingBoard(float x, float y, float w, float h)
     : WorkStation(x, y, w, h)
@@ -61,14 +60,7 @@ void CuttingBoard::update()
 
 void CuttingBoard::draw()
 {
-    WorkStation::draw();
-    if (!shape) return;
-
-    // 在工作台表面畫一塊淺木色切菜板
-    float cx = shape->center_x();
-    float cy = shape->center_y();
-    al_draw_filled_rectangle(cx - 16, cy - 12, cx + 16, cy + 12, al_map_rgb(220, 195, 155));
-    al_draw_rectangle(cx - 16, cy - 12, cx + 16, cy + 12, al_map_rgb(150, 120, 85), 1.5f);
-
+    drawStationSprite("./assets/image/kitchen/station_cutting_board.png");
     drawItemOnStation();
+    drawProgressBar(al_map_rgb(80, 220, 100));
 }

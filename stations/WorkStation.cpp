@@ -2,6 +2,7 @@
 #include "../Player.h"
 #include "../Level.h"
 #include "../data/DataCenter.h"
+#include "../data/ImageCenter.h"
 #include "../shapes/Rectangle.h"
 #include <allegro5/allegro_primitives.h>
 
@@ -81,6 +82,28 @@ Player* WorkStation::getInteractingChef() const
     return nullptr;
 }
 
+void WorkStation::drawStationSprite(const char* imgPath) const
+{
+    if (!shape || !imgPath) return;
+    ALLEGRO_BITMAP* bmp = ImageCenter::get_instance()->get(imgPath);
+    if (!bmp) return;
+
+    float cx = shape->center_x();
+    float cy = shape->center_y();
+    constexpr float size = 40.0f;
+    al_draw_scaled_bitmap(
+        bmp,
+        0, 0,
+        al_get_bitmap_width(bmp),
+        al_get_bitmap_height(bmp),
+        cx - size / 2.0f,
+        cy - size / 2.0f,
+        size,
+        size,
+        0
+    );
+}
+
 void WorkStation::drawItemOnStation() const
 {
     if (!itemOnStation || !shape) return;
@@ -108,13 +131,7 @@ void WorkStation::draw()
 {
     if (!shape) return;
 
-    float cx = shape->center_x();
-    float cy = shape->center_y();
-
-    // 暫時用灰棕色方塊代表工作台本體（之後可換成 ImageCenter 貼圖）
-    al_draw_filled_rectangle(cx - 20, cy - 20, cx + 20, cy + 20, al_map_rgb(130, 100, 75));
-    al_draw_rectangle(cx - 20, cy - 20, cx + 20, cy + 20, al_map_rgb(80, 60, 45), 2.0f);
-
+    drawStationSprite("./assets/image/kitchen/station_counter.png");
     drawItemOnStation();
     drawProgressBar(al_map_rgb(80, 220, 100));
 }

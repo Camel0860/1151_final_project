@@ -1,6 +1,5 @@
 #include "WorkCounter.h"
 #include "../Player.h"
-#include <allegro5/allegro_primitives.h>
 
 WorkCounter::WorkCounter(float x, float y, float w, float h, std::unique_ptr<Item> initialItem)
     : WorkStation(x, y, w, h)
@@ -29,15 +28,6 @@ void WorkCounter::interact(Player& chef)
 
 void WorkCounter::draw()
 {
-    WorkStation::draw();
-    if (!shape) return;
-
-    float cx = shape->center_x();
-    float cy = shape->center_y();
-
-    // 淺木色平滑檯面，區別於其他特殊設備
-    al_draw_filled_rectangle(cx - 17, cy - 17, cx + 17, cy + 17, al_map_rgb(195, 165, 130));
-    al_draw_rectangle(cx - 17, cy - 17, cx + 17, cy + 17, al_map_rgb(140, 110, 80), 1.5f);
-
+    drawStationSprite("./assets/image/kitchen/station_counter.png");
     drawItemOnStation();
 }

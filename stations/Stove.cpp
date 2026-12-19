@@ -1,5 +1,6 @@
 #include "Stove.h"
 #include "../Player.h"
+#include "../data/ImageCenter.h"
 #include <allegro5/allegro_primitives.h>
 #include <algorithm>
 
@@ -106,34 +107,45 @@ void Stove::update()
 
 void Stove::draw()
 {
-    WorkStation::draw();
     if (!shape) return;
 
     float cx = shape->center_x();
     float cy = shape->center_y();
 
-    // 畫深灰色瓦斯爐底座與爐口圓圈
-    al_draw_filled_rectangle(cx - 17, cy - 17, cx + 17, cy + 17, al_map_rgb(70, 70, 75));
-    al_draw_circle(cx, cy, 11.0f, al_map_rgb(200, 90, 40), 2.5f);
-
+    drawStationSprite("./assets/image/kitchen/station_stove.png");
     drawItemOnStation();
 
     // 起火、燒焦或煮熟警示
     if (isOnFire) {
-        // 明顯的火焰圖示與紅色警示外框
         al_draw_rectangle(cx - 20, cy - 20, cx + 20, cy + 20, al_map_rgb(255, 50, 30), 3.0f);
-        al_draw_filled_triangle(cx - 13, cy + 4, cx + 13, cy + 4, cx, cy - 19, al_map_rgb(255, 90, 20));
-        al_draw_filled_circle(cx, cy + 2.0f, 12.0f, al_map_rgb(255, 110, 20));
-        al_draw_filled_circle(cx, cy + 4.0f, 7.0f, al_map_rgb(255, 230, 50));
 
-        // 噴灑滅火時覆蓋水藍色進度條，清楚區分烹煮與滅火
+        ALLEGRO_BITMAP* fireBmp = ImageCenter::get_instance()->get("./assets/image/kitchen/fx_fire.png");
+        if (fireBmp) {
+            constexpr float fireSize = 38.0f;
+            al_draw_scaled_bitmap(
+                fireBmp,
+                0, 0,
+                al_get_bitmap_width(fireBmp),
+                al_get_bitmap_height(fireBmp),
+                cx - fireSize / 2.0f,
+                cy - fireSize / 2.0f - 4.0f,
+                fireSize,
+                fireSize,
+                0
+            );
+        }
+
+        // 噴灑滅火時顯示水藍色進度條，清楚區分烹煮與滅火
         drawProgressBar(al_map_rgb(70, 205, 255));
     }
-    else if (isBurnt()) {
-        al_draw_rectangle(cx - 20, cy - 20, cx + 20, cy + 20, al_map_rgb(230, 40, 40), 3.0f);
-    }
-    else if (FoodItem* food = getFoodOnStation(); food && food->getState() == FoodState::DONE) {
-        // 煮熟提示（綠色外框）
-        al_draw_rectangle(cx - 20, cy - 20, cx + 20, cy + 20, al_map_rgb(80, 230, 100), 3.0f);
+    else {
+        drawProgressBar(al_map_rgb(80, 220, 100));
+        if (isBurnt()) {
+            al_draw_rectangle(cx - 20, cy - 20, cx + 20, cy + 20, al_map_rgb(230, 40, 40), 3.0f);
+        }
+        else if (FoodItem* food = getFoodOnStation(); food && food->getState() == FoodState::DONE) {
+            // 煮熟提示（綠色外框）
+            al_draw_rectangle(cx - 20, cy - 20, cx + 20, cy + 20, al_map_rgb(80, 230, 100), 3.0f);
+        }
     }
 }
