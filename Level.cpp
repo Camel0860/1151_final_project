@@ -136,7 +136,7 @@ Level::update() {
 	for (auto &st : stations) {
 		st->update();
 	}
-
+	/*
 	// 保留原本怪物生成（之後確定不需要偷吃鼠/顧客沿用 Monster 時再移除）
 	if(monster_spawn_counter) {
 		monster_spawn_counter--;
@@ -151,6 +151,7 @@ Level::update() {
 		break;
 	}
 	monster_spawn_counter = LevelSetting::monster_spawn_rate;
+	*/
 }
 
 void
