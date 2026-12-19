@@ -345,7 +345,7 @@ Game::game_draw() {
 			DC->window_height,
 			0);
 
-        al_draw_text(FC->caviar_dreams[FontSize::MEDIUM], al_map_rgb(255,255,255), DC->window_width/2, 550, ALLEGRO_ALIGN_CENTRE, "Enter: Start   Esc: Quit");
+        al_draw_text(FC->caviar_dreams[FontSize::MEDIUM], al_map_rgb(255,255,255), DC->window_width/2, 550, ALLEGRO_ALIGN_CENTRE, "Esc: Quit");
 		al_flip_display();
 		return;
 	}
