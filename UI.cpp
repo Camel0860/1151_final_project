@@ -92,16 +92,16 @@ void UI::draw_orders()
         auto& ticket = order.tickets[i];
 
         // 設定每張訂單的垂直位置
-        int y = 140 + i * 132;
+        int y = 128 + i * 138;
 
         // 繪製訂單白色背景
         al_draw_filled_rounded_rectangle(
-            610, y, 790, y + 120,
+            610, y, 790, y + 130,
             10, 10, white
         );
 
         // 顯示料理名稱
-        al_draw_text(font, black, 700, y + 10,
+        al_draw_text(font, black, 700, y + 4,
                      ALLEGRO_ALIGN_CENTRE, ticket.name);
 
         // 顯示餐點圖示
@@ -117,8 +117,8 @@ void UI::draw_orders()
                     0, 0,
                     al_get_bitmap_width(icon),
                     al_get_bitmap_height(icon),
-                    684, y + 32,
-                    32, 32,
+                    618, y + 32,
+                    76, 76,
                     0);
             }
         }
@@ -130,23 +130,25 @@ void UI::draw_orders()
         ALLEGRO_COLOR color = (seconds <= 10) ? red : green;
 
         // 顯示訂單剩餘秒數
-        al_draw_textf(font, color, 700, y + 65,
+        al_draw_textf(font, color, 740, y + 40,
             ALLEGRO_ALIGN_CENTRE,
-            "%d s / $%d", seconds,ticket.price);
+            "%d s", seconds);
+        al_draw_textf(font, black, 740, y + 72,
+            ALLEGRO_ALIGN_CENTRE, "$%d", ticket.price);
 
         // 計算剩餘時間比例
         float ratio = (float)ticket.left / order.duration;
 
         // 繪製進度條底色
         al_draw_filled_rectangle(
-            625, y + 90, 775, y + 105,
+            625, y + 112, 775, y + 122,
             al_map_rgb(220, 220, 220)
         );
 
         // 繪製剩餘時間進度條
         al_draw_filled_rectangle(
-            625, y + 90,
-            625 + 150 * ratio, y + 105,
+            625, y + 112,
+            625 + 150 * ratio, y + 122,
             color
         );
     }
