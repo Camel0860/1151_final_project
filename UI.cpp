@@ -123,12 +123,6 @@ void UI::draw_orders()
             }
         }
 
-        // 顯示食材及售價（每行最多兩份）
-        const char* names[]={"Lettuce","Tomato","Meat","Bread","Cheese"};
-        for (size_t j=0;j<ticket.recipe.size();++j) {
-            const auto& ing=ticket.recipe[j];
-            //al_draw_textf(small,black, j%2?745:655,y+36+14*(j/2),ALLEGRO_ALIGN_CENTRE,"%s %s",names[static_cast<int>(ing.type)],ing.required==FoodState::CHOPPED?"cut":ing.required==FoodState::DONE?"cook":"raw");
-        }
         // 計算訂單剩餘秒數
         int seconds = order.seconds(ticket.left);
 

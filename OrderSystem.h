@@ -106,7 +106,7 @@ struct OrderSystem {
         if (plate.isDirty() || contents.empty() || contents.size() != t.recipe.size())
             return false;
 
-            std::array<bool, Plate::MAX_ITEMS> used{};
+        std::array<bool, Plate::MAX_ITEMS> used{};
         for (const auto& ingredient : t.recipe) {
             bool found = false;
             for (std::size_t i = 0; i < contents.size(); ++i) {
@@ -127,9 +127,9 @@ struct OrderSystem {
         *this = OrderSystem{};
         level=number;
         fps=rate;
-        totalFrames=(level==1 ? 120 : 150)*fps;
+        totalFrames=(level==1 ? 60 : 150)*fps;
         left=totalFrames;
-        target=(level==1 ? 150 : 250);
+        target=(level==1 ? 100 : 250);
         duration=(level==1 ? 45 : 35)*fps;
         for (int i=0;i<3;++i) {
             refill(tickets[i]);
@@ -179,8 +179,11 @@ struct OrderSystem {
         }
     }
     int seconds(int frames) const { return (frames+fps-1)/fps; }
-    // 星數與下一顆星共用同一組門檻。
+    // 星數與下一顆星共用同一組門檻（Level 1 為 60 秒教學關，門檻依比例縮短）。
     std::array<int, 3> starTargets() const {
+        if (level == 1) {
+            return {target, target + 80, target + 160};
+        }
         return {target, target + 150, target + 350};
     }
 
