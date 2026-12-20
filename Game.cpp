@@ -17,14 +17,11 @@
 
 // fixed settings
 constexpr char game_icon_img_path[] = "./assets/image/game_icon.png";
-<<<<<<< HEAD
 constexpr char game_start_sound_path[] = "./assets/sound/enter.mp3";
 constexpr char background_img_path[] = "./assets/image/StartBackground.jpg";
-=======
->>>>>>> 37860cee3d7c48b63182fc0569e60b32b00f97e8
 constexpr char menu_bg_path[] = "./assets/image/ui/menu_backg.png";
-constexpr char bgm_normal_path[] = "./assets/sound/bgm_normal.ogg";
-constexpr char bgm_hurry_path[] = "./assets/sound/bgm_hurry.ogg";
+constexpr char bgm_normal_path[] = "./assets/sound/bgm_normal.mp3";
+constexpr char bgm_hurry_path[] = "./assets/sound/bgm_hurry.mp3";
 constexpr int bgm_hurry_threshold_sec = 30;
 
 /**
