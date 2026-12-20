@@ -43,6 +43,7 @@ private:
 	ALLEGRO_EVENT_QUEUE *event_queue;
 	UI *ui;
 
+	int bestStars[7]{}; // 依關卡編號 1～6 記錄本次遊戲最高星數
 	int selected_level = 1;	//紀錄選擇第幾關
 
 	int unlocked_level = 1; // 本次執行期間的解鎖進度

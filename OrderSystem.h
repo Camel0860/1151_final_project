@@ -179,7 +179,22 @@ struct OrderSystem {
         }
     }
     int seconds(int frames) const { return (frames+fps-1)/fps; }
-    int stars() const { return (score>=target)+(score>=target+150)+(score>=target+350); }
+    // 星數與下一顆星共用同一組門檻。
+    std::array<int, 3> starTargets() const {
+        return {target, target + 150, target + 350};
+    }
+
+    int stars() const {
+        int count = 0;
+        for (int threshold : starTargets())
+            if (score >= threshold) ++count;
+        return count;
+    }
+
+    int nextStarTarget() const {
+        const int count = stars();
+        return count == 3 ? 0 : starTargets()[count];
+    }
 };
 inline OrderSystem& orders() {
     static OrderSystem current;

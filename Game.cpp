@@ -22,7 +22,7 @@ bool canStartLevel(int level, int unlocked) {
     return level >= 1 && level <= 2 && level <= unlocked;
 }
 
-void drawLevelBoard(int selected, int unlocked) {
+void drawLevelBoard(int selected, int unlocked, const int (&bestStars)[7]) {
     auto IC = ImageCenter::get_instance();
     auto body = FontCenter::get_instance()->caviar_dreams[FontSize::MEDIUM];
     auto ink = al_map_rgb(71, 43, 30), cream = al_map_rgb(255, 245, 220);
@@ -44,6 +44,8 @@ void drawLevelBoard(int selected, int unlocked) {
         if (n == selected) draw("focus", cx-96, y, 192, 224);
         if (open) {
             draw("level_" + std::to_string(n), cx-96, y, 192, 224);
+            if (bestStars[n] > 0)
+                UI::draw_stars(bestStars[n], cx, y+174, 30, 36);
         } else {
             draw("blank_locked", cx-96, y, 192, 224);
             al_draw_textf(body, gray, cx, y+83, center, "Level %d", n);
@@ -51,11 +53,10 @@ void drawLevelBoard(int selected, int unlocked) {
             al_draw_filled_rounded_rectangle(cx-13, y+128, cx+13, y+146, 3, 3, gray);
         }
     }
-    al_draw_filled_rounded_rectangle(62, 540, 738, 590, 12, 12, ink);
-    al_draw_text(body, cream, 200, 550, center, "WASD   Move");
-    al_draw_text(body, gold, 400, 550, center,
+    al_draw_filled_rounded_rectangle(180, 540, 620, 590, 12, 12, ink);
+    al_draw_text(body, gold, 300, 550, center,
         canStartLevel(selected, unlocked) ? "Enter   Play" : "Locked");
-    al_draw_text(body, cream, 600, 550, center, "Esc   Back");
+    al_draw_text(body, cream, 500, 550, center, "Esc   Back");
 }
 }
 
@@ -386,7 +387,9 @@ Game::game_update() {
 			OC->update();			  // 更新遊戲物件
 			DC->orderSystem.tick();
             if(DC->orderSystem.left<=0) {
-                if(DC->orderSystem.passed() && selected_level==1) unlocked_level=2;
+                const int stars = DC->orderSystem.stars();
+                if (stars > bestStars[selected_level]) bestStars[selected_level] = stars;
+                if (DC->orderSystem.passed() && selected_level == 1) unlocked_level = 2;
                 stop_bgm();
                 state=STATE::END;
             }
@@ -469,7 +472,7 @@ Game::game_draw() {
 		case STATE::START: {
 		}
 		case STATE::LEVEL_SELECT:
-            drawLevelBoard(selected_level, unlocked_level);
+            drawLevelBoard(selected_level, unlocked_level, bestStars);
             break;
         case STATE::LEVEL:
 		{

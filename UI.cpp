@@ -244,21 +244,54 @@ void UI::draw_settings() {
     al_draw_text(med, ink, 400, 535, c, "Esc / S: Back");
 }
 
+void UI::draw_stars(int count, int cx, int cy, int size, int spacing) {
+    auto images = ImageCenter::get_instance();
+    for (int i = 0; i < 3; ++i) {
+        auto star = images->get(i < count ? "./assets/image/ui/star_gold.png"
+                                          : "./assets/image/ui/star_gray.png");
+        al_draw_scaled_bitmap(star, 0, 0, al_get_bitmap_width(star), al_get_bitmap_height(star),
+            cx + (i-1)*spacing - size/2, cy - size/2, size, size, 0);
+    }
+}
+
 void UI::draw_result() {
-    auto& o=DataCenter::get_instance()->orderSystem;
-    auto& fonts=FontCenter::get_instance()->caviar_dreams;
-    auto ink=al_map_rgb(70,44,34), green=al_map_rgb(36,114,86), red=al_map_rgb(184,57,40);
-    auto f=fonts[FontSize::MEDIUM], title=fonts[FontSize::LARGE];
-    int c=ALLEGRO_ALIGN_CENTRE;
-    al_clear_to_color(al_map_rgb(255,235,200));
-    al_draw_textf(title,o.passed()?green:red,400,45,c,"Level %d - %s",o.level,o.passed()?"PASSED":"FAILED");
-    al_draw_textf(title,ink,400,105,c,"$%d / $%d",o.score,o.target);
-    al_draw_textf(f,ink,400,165,c,"Stars: %d / 3",o.stars());
-    al_draw_textf(f,ink,400,210,c,"Sales $%d   Tips $%d   Fines $%d",o.sales,o.tips,o.fines);
-    al_draw_textf(f,ink,400,260,c,"Served %d   Expired %d   Wrong %d",o.completed,o.missed,o.wrong);
-    al_draw_textf(f,ink,400,305,c,"Best combo: %d",o.best);
-    al_draw_textf(f,ink,400,350,c,"Star targets: %d / %d / %d",o.target,o.target+150,o.target+350);
-    if(o.passed() && o.level<2) al_draw_text(f,green,400,410,c,"N: Next level");
-    al_draw_text(f,ink,400,460,c,"R: Retry   Enter: Levels");
-    al_draw_text(f,ink,400,505,c,"Esc: Main menu");
+    const auto& o = DataCenter::get_instance()->orderSystem;
+    auto& fonts = FontCenter::get_instance()->caviar_dreams;
+    auto f = fonts[FontSize::MEDIUM], title = fonts[FontSize::LARGE];
+    const auto ink = al_map_rgb(76, 47, 32), paper = al_map_rgb(255, 250, 236);
+    const auto green = al_map_rgb(36, 112, 80), red = al_map_rgb(172, 58, 42);
+    const auto rule = al_map_rgb(201, 172, 132);
+    const int c = ALLEGRO_ALIGN_CENTRE;
+    auto image = [](const char* path, int x, int y, int w, int h) {
+        auto bmp = ImageCenter::get_instance()->get(path);
+        al_draw_scaled_bitmap(bmp, 0, 0, al_get_bitmap_width(bmp), al_get_bitmap_height(bmp),
+                              x, y, w, h, 0);
+    };
+    image("./assets/image/ui/wood.png", 0, 0, 800, 600);
+    al_draw_filled_rounded_rectangle(66, 41, 742, 520, 12, 12, al_map_rgba(42, 20, 6, 100));
+    al_draw_filled_rounded_rectangle(62, 34, 738, 512, 12, 12, paper);
+    al_draw_rounded_rectangle(73, 45, 727, 501, 8, 8, rule, 2);
+    image("./assets/image/ui/pin.png", 377, 12, 46, 46);
+    al_draw_textf(f, o.passed() ? green : red, 400, 68, c,
+                  "LEVEL %d   /   %s", o.level, o.passed() ? "PASSED" : "FAILED");
+    draw_stars(o.stars(), 400, 157, 94, 126);
+    for (int y : {218, 294, 421})
+        for (int x = 106; x < 690; x += 14)
+            al_draw_line(x, y, x+7, y, rule, 2);
+
+    al_draw_textf(title, ink, 400, 233, c, "Total    %s$%d", o.score < 0 ? "-" : "", std::abs(o.score));
+    al_draw_textf(f, ink, 254, 314, c, "Complete   %d", o.completed);
+    al_draw_textf(f, ink, 546, 314, c, "Missed   %d", o.missed);
+    al_draw_textf(f, ink, 192, 370, c, "Sales  $%d", o.sales);
+    al_draw_textf(f, green, 400, 370, c, "Tips  $%d", o.tips);
+    al_draw_textf(f, red, 608, 370, c, "Penalty  %s$%d", o.fines ? "-" : "", o.fines);
+    int next = o.nextStarTarget();
+    if (next)
+        al_draw_textf(f, ink, 400, 446, c, "Next star   $%d   ($%d to go)", next, next-o.score);
+    else
+        al_draw_text(f, green, 400, 446, c, "All stars earned!");
+    al_draw_filled_rounded_rectangle(48, 532, 752, 587, 12, 12, ink);
+    al_draw_text(f, paper, 400, 545, c, o.passed() && o.level == 1
+        ? "R  Retry      Enter  Levels      N  Next      Esc  Menu"
+        : "R  Retry          Enter  Levels          Esc  Menu");
 }
