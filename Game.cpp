@@ -226,7 +226,7 @@ Game::game_update() {
 		SC->toggle_mute();
 	}
 
-	if (state == STATE::MENU || state == STATE::LEVEL_SELECT)
+	if (state == STATE::MENU || state == STATE::LEVEL_SELECT || state == STATE::START)
 	{
 		if (!background)
 		{
@@ -234,7 +234,16 @@ Game::game_update() {
 		}
 	}
 
-	switch(state) {
+	// 所有進入教學的路徑只初始化一次，讓背景和實際開局完全相同。
+    auto openGuide = [&]() {
+        DC->level->load_level(selected_level);
+        DC->orderSystem.start(selected_level, static_cast<int>(DC->FPS));
+        delete DC->player;
+        DC->player = new Player();
+        state = STATE::START;
+    };
+
+    switch(state) {
 		case STATE::MENU: {
         if(DC->key_state[ALLEGRO_KEY_ESCAPE] && !DC->prev_key_state[ALLEGRO_KEY_ESCAPE]) return false;
         if(DC->key_state[ALLEGRO_KEY_S] && !DC->prev_key_state[ALLEGRO_KEY_S]) {
@@ -289,18 +298,19 @@ Game::game_update() {
         else if (pressed(ALLEGRO_KEY_S) && index < 3) index += 3;
         selected_level = index + 1;
         if (pressed(ALLEGRO_KEY_ENTER) && canStartLevel(selected_level, unlocked_level))
-            state = STATE::START;
+            openGuide();
         break;
     }
     case STATE::START:
 		{
-			// 進入關卡時重置 BGM、載入地圖、初始化訂單與玩家
+			// 教學期間只繪製關卡，不更新遊戲或倒數，必須放開選關時的 Enter 再按一次。
+            if (DC->key_state[ALLEGRO_KEY_ESCAPE] && !DC->prev_key_state[ALLEGRO_KEY_ESCAPE]) {
+                state = STATE::LEVEL_SELECT;
+                break;
+            }
+            if (!DC->key_state[ALLEGRO_KEY_ENTER] || DC->prev_key_state[ALLEGRO_KEY_ENTER])
+                break;
 			stop_bgm();
-			DC->level->load_level(selected_level);
-			DC->orderSystem.start(selected_level, static_cast<int>(DC->FPS));
-			delete DC->player;
-			DC->player = new Player();
-
 			debug_log("<Game> state: change to LEVEL\n");
 			state = STATE::LEVEL;
 			break;
@@ -340,7 +350,7 @@ Game::game_update() {
                 state = STATE::SETTINGS;
             } else if (DC->key_state[ALLEGRO_KEY_R] && !DC->prev_key_state[ALLEGRO_KEY_R]) {
                 stop_bgm();
-                state=STATE::START;
+                openGuide();
             } else if (DC->key_state[ALLEGRO_KEY_ESCAPE] && !DC->prev_key_state[ALLEGRO_KEY_ESCAPE]) {
                 stop_bgm();
                 state=STATE::MENU;
@@ -354,7 +364,7 @@ Game::game_update() {
 		{
 
 			if (DC->key_state[ALLEGRO_KEY_ESCAPE] && !DC->prev_key_state[ALLEGRO_KEY_ESCAPE]) { state=STATE::MENU; break; }
-            if (DC->key_state[ALLEGRO_KEY_N] && !DC->prev_key_state[ALLEGRO_KEY_N] && DC->orderSystem.passed() && selected_level<2) { ++selected_level; state=STATE::START; break; }
+            if (DC->key_state[ALLEGRO_KEY_N] && !DC->prev_key_state[ALLEGRO_KEY_N] && DC->orderSystem.passed() && selected_level<2) { ++selected_level; openGuide(); break; }
             // 按 Enter 返回關卡選擇畫面
 			if (DC->key_state[ALLEGRO_KEY_ENTER] &&
 				!DC->prev_key_state[ALLEGRO_KEY_ENTER])
@@ -368,7 +378,7 @@ Game::game_update() {
 				!DC->prev_key_state[ALLEGRO_KEY_R])
 			{
 
-				state = STATE::START;
+				openGuide();
 			}
 
 			break;
@@ -455,7 +465,7 @@ Game::game_draw() {
 				al_map_rgb(100, 100, 100));
 		// user interface
 
-		if (state == STATE::LEVEL || state == STATE::PAUSE)
+		if (state == STATE::LEVEL || state == STATE::PAUSE || state == STATE::START)
 		{
 			DC->level->draw();	// 繪製地圖
 			DC->player->draw(); // 繪製玩家
@@ -470,7 +480,20 @@ Game::game_draw() {
 			break;
 		}
 		case STATE::START: {
-		}
+            auto guide = IC->get(selected_level == 1 ?
+                "./assets/image/ui/guide_1.png" : "./assets/image/ui/guide_2.png");
+            // 教學圖依原始比例置中。800 x 600 視窗下，4:3 圖片約為 580 x 435。
+            const float sw = al_get_bitmap_width(guide);
+            const float sh = al_get_bitmap_height(guide);
+            const float maxW = DC->window_width * 0.82f;
+            const float maxH = DC->window_height * 0.725f;
+            const float scale = (maxW / sw < maxH / sh) ? maxW / sw : maxH / sh;
+            const int w = static_cast<int>(sw * scale + 0.5f);
+            const int h = static_cast<int>(sh * scale + 0.5f);
+            al_draw_scaled_bitmap(guide, 0, 0, sw, sh,
+                (DC->window_width - w) / 2, (DC->window_height - h) / 2, w, h, 0);
+            break;
+        }
 		case STATE::LEVEL_SELECT:
             drawLevelBoard(selected_level, unlocked_level, bestStars);
             break;
