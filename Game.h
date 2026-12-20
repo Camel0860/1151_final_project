@@ -19,6 +19,7 @@ public:
 	bool game_update();
 	void game_draw();
 private:
+	void apply_window_preset(int index);
 	/**
 	 * @brief States of the game process in game_update.
 	 * @see Game::game_update()

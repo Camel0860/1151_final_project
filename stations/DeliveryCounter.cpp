@@ -1,6 +1,7 @@
 #include "DeliveryCounter.h"
 #include "../Player.h"
 #include "../data/DataCenter.h"
+#include "../data/SoundCenter.h"
 
 DeliveryCounter::DeliveryCounter(float x, float y, float w, float h)
     : WorkStation(x, y, w, h)
@@ -14,10 +15,11 @@ void DeliveryCounter::interact(Player& chef)
     if (heldPlate && !heldPlate->isDirty() && !heldPlate->isEmpty()) {
         std::unique_ptr<Plate> submitted = chef.takeHeldPlate();
 
-        // 用同一份訂單系統判定出餐，成功才加營業額。
+        // 用同一份訂單系統判定出餐，成功才加營業額並播放出餐音效。
         auto& order = DataCenter::get_instance()->orderSystem;
         if (order.submit(*submitted)) {
             deliveredCount++;
+            SoundCenter::get_instance()->play("./assets/sound/enter.mp3", ALLEGRO_PLAYMODE_ONCE);
         }
 
         // 清空料理並轉為髒盤子，退回出餐口旁的工作檯（若暫時被佔用則先疊在出餐口側邊）
