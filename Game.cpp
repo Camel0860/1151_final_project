@@ -62,7 +62,6 @@ void drawLevelBoard(int selected, int unlocked, const int (&bestStars)[7]) {
 
 // fixed settings
 constexpr char game_icon_img_path[] = "./assets/image/game_icon.png";
-constexpr char game_start_sound_path[] = "./assets/sound/enter.mp3";
 constexpr char menu_bg_path[] = "./assets/image/ui/menu_backg.png";
 
 constexpr char bgm_menu_path[] = "./assets/sound/opening.wav";
@@ -252,7 +251,6 @@ Game::game_update() {
         }
         if(DC->key_state[ALLEGRO_KEY_ENTER] &&
            !DC->prev_key_state[ALLEGRO_KEY_ENTER]) {
-            SC->play(game_start_sound_path, ALLEGRO_PLAYMODE_ONCE);
             state = STATE::LEVEL_SELECT;
         }
         break;
