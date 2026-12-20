@@ -10,12 +10,28 @@ Plate::Plate()
 bool Plate::canAddFood(const FoodItem* food) const
 {
     if (!food || dirty || isFull()) return false;
-    FoodState st = food->getState();
-    // 麵包依 OrderSystem 配方可直接以 RAW 狀態裝盤；其餘食材需先切好（CHOPPED）或煮熟（DONE）
-    if (food->getType() == FoodType::BREAD && st == FoodState::RAW) {
-        return true;
+
+    // 禁止同一個盤子重複裝入相同種類的食材
+    FoodType type = food->getType();
+    for (const auto& item : contents) {
+        if (item->getType() == type) {
+            return false;
+        }
     }
-    return (st == FoodState::CHOPPED || st == FoodState::DONE);
+
+    // 依每種食材對應的合法加工狀態檢查（與 OrderSystem 配方完全一致）
+    FoodState st = food->getState();
+    switch (type) {
+        case FoodType::BREAD:
+            return st == FoodState::RAW;
+        case FoodType::MEAT:
+            return st == FoodState::DONE;
+        case FoodType::LETTUCE:
+        case FoodType::TOMATO:
+        case FoodType::CHEESE:
+            return st == FoodState::CHOPPED;
+    }
+    return false;
 }
 
 bool Plate::addFood(std::unique_ptr<FoodItem> food)
@@ -39,12 +55,13 @@ std::string Plate::getDishName() const
     bool hasBread = false, hasMeat = false, hasCheese = false;
 
     for (const auto& item : contents) {
+        FoodState st = item->getPreparedState();
         switch (item->getType()) {
-            case FoodType::LETTUCE: hasLettuce = true; break;
-            case FoodType::TOMATO:  hasTomato = true;  break;
-            case FoodType::BREAD:   hasBread = true;   break;
-            case FoodType::MEAT:    hasMeat = true;    break;
-            case FoodType::CHEESE:  hasCheese = true;  break;
+            case FoodType::LETTUCE: if (st == FoodState::CHOPPED) hasLettuce = true; break;
+            case FoodType::TOMATO:  if (st == FoodState::CHOPPED) hasTomato = true;  break;
+            case FoodType::BREAD:   if (st == FoodState::RAW)     hasBread = true;   break;
+            case FoodType::MEAT:    if (st == FoodState::DONE)    hasMeat = true;    break;
+            case FoodType::CHEESE:  if (st == FoodState::CHOPPED) hasCheese = true;  break;
         }
     }
 
@@ -78,25 +95,37 @@ void Plate::draw(int cx, int cy) const
 
     if (contents.empty()) return;
 
-    // 判斷盤上食材組合，優先使用專屬成品／半成品組合圖
+    // 確認每份食材皆為合法狀態，才切換對應的漢堡／沙拉成品與半成品組合圖
     bool hasLettuce = false, hasTomato = false;
     bool hasBread = false, hasMeat = false, hasCheese = false;
+    bool allValid = true;
     for (const auto& item : contents) {
+        FoodState st = item->getPreparedState();
         switch (item->getType()) {
-            case FoodType::LETTUCE: hasLettuce = true; break;
-            case FoodType::TOMATO:  hasTomato = true;  break;
-            case FoodType::BREAD:   hasBread = true;   break;
-            case FoodType::MEAT:    hasMeat = true;    break;
-            case FoodType::CHEESE:  hasCheese = true;  break;
+            case FoodType::LETTUCE:
+                if (st == FoodState::CHOPPED) hasLettuce = true; else allValid = false;
+                break;
+            case FoodType::TOMATO:
+                if (st == FoodState::CHOPPED) hasTomato = true; else allValid = false;
+                break;
+            case FoodType::BREAD:
+                if (st == FoodState::RAW) hasBread = true; else allValid = false;
+                break;
+            case FoodType::MEAT:
+                if (st == FoodState::DONE) hasMeat = true; else allValid = false;
+                break;
+            case FoodType::CHEESE:
+                if (st == FoodState::CHOPPED) hasCheese = true; else allValid = false;
+                break;
         }
     }
 
     const char* comboPath = nullptr;
     size_t count = contents.size();
-    if (!hasBread && !hasMeat && !hasCheese) {
+    if (allValid && !hasBread && !hasMeat && !hasCheese) {
         if (count == 1 && hasLettuce) comboPath = "./assets/image/food/salad.png";
         else if (count == 2 && hasLettuce && hasTomato) comboPath = "./assets/image/food/salad_t.png";
-    } else if (hasBread) {
+    } else if (allValid && hasBread) {
         if (count == 2) {
             if (hasLettuce)      comboPath = "./assets/image/food/b_l.png";
             else if (hasTomato)  comboPath = "./assets/image/food/b_t.png";
