@@ -174,7 +174,7 @@ Level::draw() {
 	// 以 ground.png 平鋪繪製廚房地板
 	ALLEGRO_BITMAP* groundBmp = ImageCenter::get_instance()->get("./assets/image/kitchen/ground.png");
 	if (groundBmp) {
-		float tileSize = static_cast<float>(LevelSetting::grid_size[level]);
+		float tileSize = 240.0f;
 		int srcW = al_get_bitmap_width(groundBmp);
 		int srcH = al_get_bitmap_height(groundBmp);
 		for (int gy = 0; gy < grid_h; ++gy) {

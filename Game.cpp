@@ -20,6 +20,8 @@ constexpr char game_icon_img_path[] = "./assets/image/game_icon.png";
 constexpr char game_start_sound_path[] = "./assets/sound/enter.mp3";
 constexpr char background_img_path[] = "./assets/image/StartBackground.jpg";
 constexpr char menu_bg_path[] = "./assets/image/ui/menu_backg.png";
+
+constexpr char bgm_menu_path[] = "./assets/sound/opening.wav";
 constexpr char bgm_normal_path[] = "./assets/sound/bgm_normal.mp3";
 constexpr char bgm_hurry_path[] = "./assets/sound/bgm_hurry.mp3";
 constexpr int bgm_hurry_threshold_sec = 30;
@@ -177,6 +179,14 @@ Game::game_update() {
 	// 全域快速靜音快捷鍵（任意畫面按下 M 即可切換靜音）
 	if (DC->key_state[ALLEGRO_KEY_M] && !DC->prev_key_state[ALLEGRO_KEY_M]) {
 		SC->toggle_mute();
+	}
+
+	if (state == STATE::MENU || state == STATE::LEVEL_SELECT)
+	{
+		if (!background)
+		{
+			background = SC->play(bgm_menu_path, ALLEGRO_PLAYMODE_LOOP);
+		}
 	}
 
 	switch(state) {
