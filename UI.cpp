@@ -102,7 +102,26 @@ void UI::draw_orders()
 
         // 顯示料理名稱
         al_draw_text(font, black, 700, y + 10,
-            ALLEGRO_ALIGN_CENTRE, ticket.name);
+                     ALLEGRO_ALIGN_CENTRE, ticket.name);
+
+        // 顯示餐點圖示
+        if (ticket.icon)
+        {
+            ALLEGRO_BITMAP *icon =
+                ImageCenter::get_instance()->get(ticket.icon);
+
+            if (icon)
+            {
+                al_draw_scaled_bitmap(
+                    icon,
+                    0, 0,
+                    al_get_bitmap_width(icon),
+                    al_get_bitmap_height(icon),
+                    684, y + 32,
+                    32, 32,
+                    0);
+            }
+        }
 
         // 顯示食材及售價（每行最多兩份）
         const char* names[]={"Lettuce","Tomato","Meat","Bread","Cheese"};
