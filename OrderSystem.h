@@ -16,6 +16,8 @@ struct OrderSystem {
         const char* name;
         int price;
         int left;
+
+        const char* icon;  
     };
     std::array<Ticket, 3> tickets{};
     int fps=60, level=1, left=0, duration=0;
@@ -35,7 +37,8 @@ struct OrderSystem {
             {{FoodType::LETTUCE, FoodState::CHOPPED}},
             "Salad",
             50,
-            0
+            0,
+            "assets/image/food/salad_bowl.png"
         };
 
         static const Ticket tomatosalad = {
@@ -43,7 +46,8 @@ struct OrderSystem {
             {FoodType::TOMATO, FoodState::CHOPPED}},
             "Tomato Salad",
             50,
-            0
+            0,
+            "assets/image/food/salad_t_bowl.png"
         };
 
         static const Ticket burger = {
@@ -51,7 +55,8 @@ struct OrderSystem {
             {FoodType::MEAT, FoodState::DONE}},
             "Burger",
             50,
-            0
+            0,
+            "assets/image/food/b_m.png"
         };
 
         static const Ticket cheseburger = {
@@ -59,7 +64,8 @@ struct OrderSystem {
             {FoodType::MEAT, FoodState::DONE},{FoodType::CHEESE, FoodState::CHOPPED}},
             "Cheese Burger",
             50,
-            0
+            0,
+            "assets/image/food/cheeseburger.png"
         };
 
         static const Ticket classicburger = {
@@ -69,7 +75,8 @@ struct OrderSystem {
             {FoodType::LETTUCE, FoodState::CHOPPED}},
             "Classic Burger",
             50,
-            0
+            0,
+            "assets/image/food/classicburger.png"
         };
 
         // ===== 各關卡菜單 =====
