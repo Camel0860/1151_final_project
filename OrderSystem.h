@@ -174,7 +174,7 @@ struct OrderSystem {
                 score-=lateFee;
                 expiredNotice=fps;
                 combo=0;
-                if(left>0) refill(t);
+                if(left>0) t.left = duration;
             }
         }
     }
