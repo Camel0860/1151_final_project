@@ -84,6 +84,9 @@ public:
 	 */
 
 	OrderSystem orderSystem;
+
+	// 遊戲設定：是否在靠近可互動工作台時顯示 [E] 按鍵提示字樣
+	bool show_interact_hint;
 	
 	std::vector<Monster*> monsters;
 	/**

@@ -17,6 +17,7 @@ public:
 	
 	void draw_orders();  // 訂單
 	void draw_result();  // 關卡結算畫面
+	void draw_settings(); // 音量與互動提示設定畫面
 private:
 	
 	ALLEGRO_BITMAP *love;

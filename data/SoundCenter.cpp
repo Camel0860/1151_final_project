@@ -1,5 +1,7 @@
 #include "SoundCenter.h"
 #include "../Utils.h"
+#include <algorithm>
+#include <cmath>
 
 using namespace std;
 
@@ -9,7 +11,11 @@ namespace SoundSetting {
 	constexpr int UPDATE_PERIOD = 60;
 }
 
-SoundCenter::SoundCenter () : update_period{SoundSetting::UPDATE_PERIOD} {}
+SoundCenter::SoundCenter ()
+	: update_period{SoundSetting::UPDATE_PERIOD},
+	  master_volume{1.0f},
+	  muted{false}
+{}
 
 SoundCenter::~SoundCenter() {
 	for(auto &[path, sample_pair] : samples) {
@@ -29,6 +35,7 @@ SoundCenter::init() {
 	res &= al_restore_default_mixer();
 	res &= al_reserve_samples(SoundSetting::RESERVED_SAMPLES);
 	res &= (al_get_default_mixer() != nullptr);
+	apply_mixer_gain();
 	return res;
 }
 
@@ -126,4 +133,34 @@ SoundCenter::toggle_playing(ALLEGRO_SAMPLE_INSTANCE *inst) {
 		// As the sample stops, allegro will automatically reset the play position to 0. We need to set it back to be able to resume.
 		al_set_sample_instance_position(inst, pos);
 	} else al_play_sample_instance(inst);
+}
+
+void
+SoundCenter::apply_mixer_gain() {
+	ALLEGRO_MIXER *mixer = al_get_default_mixer();
+	if (mixer) {
+		al_set_mixer_gain(mixer, muted ? 0.0f : master_volume);
+	}
+}
+
+void
+SoundCenter::set_master_volume(float vol) {
+	master_volume = std::clamp(vol, 0.0f, 1.0f);
+	// 四捨五入到小數點後兩位，避免浮點數累積誤差（如 0.30000004）
+	master_volume = std::round(master_volume * 100.0f) / 100.0f;
+	apply_mixer_gain();
+}
+
+void
+SoundCenter::adjust_master_volume(float delta) {
+	if (delta > 0.0f && muted) {
+		muted = false;
+	}
+	set_master_volume(master_volume + delta);
+}
+
+void
+SoundCenter::toggle_mute() {
+	muted = !muted;
+	apply_mixer_gain();
 }

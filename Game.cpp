@@ -18,7 +18,6 @@
 // fixed settings
 constexpr char game_icon_img_path[] = "./assets/image/game_icon.png";
 constexpr char game_start_sound_path[] = "./assets/sound/growl.wav";
-constexpr char background_img_path[] = "./assets/image/StartBackground.jpg";
 constexpr char menu_bg_path[] = "./assets/image/ui/menu_backg.png";
 constexpr char background_sound_path[] = "./assets/sound/BackgroundMusic.ogg";
 
@@ -161,15 +160,51 @@ Game::game_update() {
 	SoundCenter *SC = SoundCenter::get_instance();
 	static ALLEGRO_SAMPLE_INSTANCE *background = nullptr;
 
+	// 全域快速靜音快捷鍵（任意畫面按下 M 即可切換靜音）
+	if (DC->key_state[ALLEGRO_KEY_M] && !DC->prev_key_state[ALLEGRO_KEY_M]) {
+		SC->toggle_mute();
+	}
+
 	switch(state) {
 		case STATE::MENU: {
         if(DC->key_state[ALLEGRO_KEY_ESCAPE] && !DC->prev_key_state[ALLEGRO_KEY_ESCAPE]) return false;
+        if(DC->key_state[ALLEGRO_KEY_S] && !DC->prev_key_state[ALLEGRO_KEY_S]) {
+            settings_return_state = STATE::MENU;
+            state = STATE::SETTINGS;
+            break;
+        }
         if(DC->key_state[ALLEGRO_KEY_ENTER] &&
            !DC->prev_key_state[ALLEGRO_KEY_ENTER]) {
             state = STATE::LEVEL_SELECT;
         }
         break;
-   		} case STATE::LEVEL_SELECT:		//關卡選擇state
+    } case STATE::SETTINGS: {
+        // 左右鍵 / A D / - + 調整主音量（每次 ±10%）
+        bool volDown = (DC->key_state[ALLEGRO_KEY_LEFT] && !DC->prev_key_state[ALLEGRO_KEY_LEFT]) ||
+                       (DC->key_state[ALLEGRO_KEY_A] && !DC->prev_key_state[ALLEGRO_KEY_A]) ||
+                       (DC->key_state[ALLEGRO_KEY_MINUS] && !DC->prev_key_state[ALLEGRO_KEY_MINUS]);
+        bool volUp = (DC->key_state[ALLEGRO_KEY_RIGHT] && !DC->prev_key_state[ALLEGRO_KEY_RIGHT]) ||
+                     (DC->key_state[ALLEGRO_KEY_D] && !DC->prev_key_state[ALLEGRO_KEY_D]) ||
+                     (DC->key_state[ALLEGRO_KEY_EQUALS] && !DC->prev_key_state[ALLEGRO_KEY_EQUALS]);
+        if (volDown) SC->adjust_master_volume(-0.1f);
+        if (volUp)   SC->adjust_master_volume(0.1f);
+
+        // H / E / Space / Enter 切換靠近工作台時是否顯示 [E] 提示字樣
+        bool toggleHint = (DC->key_state[ALLEGRO_KEY_H] && !DC->prev_key_state[ALLEGRO_KEY_H]) ||
+                          (DC->key_state[ALLEGRO_KEY_E] && !DC->prev_key_state[ALLEGRO_KEY_E]) ||
+                          (DC->key_state[ALLEGRO_KEY_SPACE] && !DC->prev_key_state[ALLEGRO_KEY_SPACE]) ||
+                          (DC->key_state[ALLEGRO_KEY_ENTER] && !DC->prev_key_state[ALLEGRO_KEY_ENTER]);
+        if (toggleHint) {
+            DC->show_interact_hint = !DC->show_interact_hint;
+        }
+
+        // Esc / S 返回上一頁（主選單或暫停畫面）
+        if ((DC->key_state[ALLEGRO_KEY_ESCAPE] && !DC->prev_key_state[ALLEGRO_KEY_ESCAPE]) ||
+            (DC->key_state[ALLEGRO_KEY_S] && !DC->prev_key_state[ALLEGRO_KEY_S])) {
+            state = settings_return_state;
+        }
+        break;
+    } case STATE::LEVEL_SELECT:		//關卡選擇state
 		{
 			if (DC->key_state[ALLEGRO_KEY_1] &&
 				!DC->prev_key_state[ALLEGRO_KEY_1])
@@ -257,7 +292,10 @@ Game::game_update() {
 			break;
 		}
         case STATE::PAUSE: {
-            if (DC->key_state[ALLEGRO_KEY_R] && !DC->prev_key_state[ALLEGRO_KEY_R]) {
+            if (DC->key_state[ALLEGRO_KEY_S] && !DC->prev_key_state[ALLEGRO_KEY_S]) {
+                settings_return_state = STATE::PAUSE;
+                state = STATE::SETTINGS;
+            } else if (DC->key_state[ALLEGRO_KEY_R] && !DC->prev_key_state[ALLEGRO_KEY_R]) {
                 if(background) { al_stop_sample_instance(background); al_set_sample_instance_position(background,0); al_set_sample_instance_playmode(background,ALLEGRO_PLAYMODE_ONCE); } background=nullptr; state=STATE::START;
             } else if (DC->key_state[ALLEGRO_KEY_ESCAPE] && !DC->prev_key_state[ALLEGRO_KEY_ESCAPE]) {
                 if(background) { al_stop_sample_instance(background); al_set_sample_instance_position(background,0); al_set_sample_instance_playmode(background,ALLEGRO_PLAYMODE_ONCE); } background=nullptr; state=STATE::MENU;
@@ -345,7 +383,13 @@ Game::game_draw() {
 			DC->window_height,
 			0);
 
-        al_draw_text(FC->caviar_dreams[FontSize::MEDIUM], al_map_rgb(255,255,255), DC->window_width/2, 550, ALLEGRO_ALIGN_CENTRE, "Esc: Quit");
+        al_draw_text(FC->caviar_dreams[FontSize::MEDIUM], al_map_rgb(255,255,255), DC->window_width/2, 550, ALLEGRO_ALIGN_CENTRE, "S: Settings   Esc: Quit");
+		al_flip_display();
+		return;
+	}
+	if (state == STATE::SETTINGS)
+	{
+		ui->draw_settings();
 		al_flip_display();
 		return;
 	}
@@ -375,6 +419,10 @@ Game::game_draw() {
 		}
 	}
 	switch(state) {
+		case STATE::MENU:
+		case STATE::SETTINGS: {
+			break;
+		}
 		case STATE::START: {
 		}
 		case STATE::LEVEL_SELECT:
@@ -416,7 +464,7 @@ Game::game_draw() {
 				FC->caviar_dreams[FontSize::LARGE], al_map_rgb(255, 255, 255),
 				DC->window_width/2., DC->window_height/2.,
 				ALLEGRO_ALIGN_CENTRE, "GAME PAUSED");
-            al_draw_text(FC->caviar_dreams[FontSize::MEDIUM], al_map_rgb(255,255,255), DC->window_width/2, 360, ALLEGRO_ALIGN_CENTRE, "P: Resume   R: Retry   Esc: Menu");
+            al_draw_text(FC->caviar_dreams[FontSize::MEDIUM], al_map_rgb(255,255,255), DC->window_width/2, 360, ALLEGRO_ALIGN_CENTRE, "P: Resume   S: Settings   R: Retry   Esc: Menu");
 			break;
 		}
 		case STATE::END:

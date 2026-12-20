@@ -18,7 +18,7 @@ void IngredientBox::draw()
 {
     if (!shape) return;
 
-    const char* imgPath = "./assets/image/kitchen/station_box.png";
+    const char* imgPath = "./assets/image/kitchen/lettuce_box.png";
     switch (foodType) {
         case FoodType::LETTUCE: imgPath = "./assets/image/kitchen/lettuce_box.png"; break;
         case FoodType::TOMATO:  imgPath = "./assets/image/kitchen/tomato_box.png";  break;

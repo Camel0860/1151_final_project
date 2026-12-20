@@ -3,7 +3,9 @@
 #include "data/DataCenter.h"
 #include "data/ImageCenter.h"
 #include "data/FontCenter.h"
+#include "data/SoundCenter.h"
 #include <algorithm>
+#include <cmath>
 #include <allegro5/allegro_primitives.h>
 #include <allegro5/allegro_ttf.h>
 #include <allegro5/allegro_font.h>
@@ -147,6 +149,80 @@ void UI::draw_orders()
         }
     }
 
+    // 右側欄底部顯示即時音量／靜音狀態（按 M 可隨時快速靜音）
+    SoundCenter *SC = SoundCenter::get_instance();
+    if (SC->is_muted()) {
+        al_draw_text(small, red, 700, 582, ALLEGRO_ALIGN_CENTRE, "Audio: MUTED (M)");
+    } else {
+        int volPct = static_cast<int>(std::round(SC->get_master_volume() * 100.0f));
+        al_draw_textf(small, black, 700, 582, ALLEGRO_ALIGN_CENTRE, "Vol: %d%%  (M: Mute)", volPct);
+    }
+
+}
+
+void UI::draw_settings() {
+    DataCenter *DC = DataCenter::get_instance();
+    SoundCenter *SC = SoundCenter::get_instance();
+    auto& fonts = FontCenter::get_instance()->caviar_dreams;
+    ALLEGRO_FONT *title = fonts[FontSize::LARGE];
+    ALLEGRO_FONT *med   = fonts[FontSize::MEDIUM];
+    ALLEGRO_FONT *small = fonts[FontSize::SMALL];
+
+    ALLEGRO_COLOR ink   = al_map_rgb(70, 44, 34);
+    ALLEGRO_COLOR green = al_map_rgb(36, 134, 86);
+    ALLEGRO_COLOR red   = al_map_rgb(184, 57, 40);
+    ALLEGRO_COLOR card  = al_map_rgb(255, 250, 240);
+    int c = ALLEGRO_ALIGN_CENTRE;
+
+    al_clear_to_color(al_map_rgb(255, 235, 200));
+    al_draw_text(title, ink, 400, 45, c, "SETTINGS");
+
+    // 卡片 1：主音量與靜音設定
+    al_draw_filled_rounded_rectangle(140, 115, 660, 275, 12, 12, card);
+    al_draw_rounded_rectangle(140, 115, 660, 275, 12, 12, al_map_rgb(200, 170, 130), 2.0f);
+
+    int volPct = static_cast<int>(std::round(SC->get_master_volume() * 100.0f));
+    if (SC->is_muted()) {
+        al_draw_textf(med, red, 400, 132, c, "Master Volume: %d%% (MUTED)", volPct);
+    } else {
+        al_draw_textf(med, ink, 400, 132, c, "Master Volume: %d%%", volPct);
+    }
+
+    float barX = 220.0f, barY = 178.0f, barW = 360.0f, barH = 22.0f;
+    al_draw_filled_rounded_rectangle(barX, barY, barX + barW, barY + barH, 6, 6, al_map_rgb(220, 215, 205));
+    float fillRatio = SC->is_muted() ? 0.0f : SC->get_master_volume();
+    if (fillRatio > 0.0f) {
+        al_draw_filled_rounded_rectangle(
+            barX, barY, barX + barW * fillRatio, barY + barH,
+            6, 6, green
+        );
+    }
+    al_draw_rounded_rectangle(barX, barY, barX + barW, barY + barH, 6, 6, ink, 1.5f);
+
+    al_draw_text(small, ink, 400, 218, c, "Left / Right (or A / D): Adjust Volume (-/+ 10%)");
+    al_draw_text(small, SC->is_muted() ? red : ink, 400, 242, c, "M: Toggle Mute");
+
+    // 卡片 2：靠近工作台 [E] 互動提示開關
+    al_draw_filled_rounded_rectangle(140, 295, 660, 395, 12, 12, card);
+    al_draw_rounded_rectangle(140, 295, 660, 395, 12, 12, al_map_rgb(200, 170, 130), 2.0f);
+
+    al_draw_textf(
+        med,
+        DC->show_interact_hint ? green : red,
+        400, 315, c,
+        "Interact Key Hint [E]: %s",
+        DC->show_interact_hint ? "ON" : "OFF"
+    );
+    al_draw_text(small, ink, 400, 358, c, "H / Space / Enter: Toggle [E] Prompt Above Nearby Station");
+
+    // 卡片 3：操作說明速查
+    al_draw_filled_rounded_rectangle(140, 415, 660, 510, 12, 12, card);
+    al_draw_rounded_rectangle(140, 415, 660, 510, 12, 12, al_map_rgb(200, 170, 130), 2.0f);
+    al_draw_text(small, ink, 400, 430, c, "Controls: WASD Move  |  Left Shift Dash  |  E / Space Interact");
+    al_draw_text(small, ink, 400, 455, c, "Hold E / Space: Chop / Wash Plate / Spray Extinguisher");
+    al_draw_text(small, ink, 400, 480, c, "P: Pause  |  M: Quick Mute");
+
+    al_draw_text(med, ink, 400, 535, c, "Esc / S: Back");
 }
 
 void UI::draw_result() {

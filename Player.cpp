@@ -1,6 +1,7 @@
 #include "Player.h"
 #include "shapes/Rectangle.h"
 #include "data/DataCenter.h"
+#include "data/ImageCenter.h"
 #include "Level.h"
 #include "stations/WorkStation.h"
 #include <allegro5/allegro.h>
@@ -147,13 +148,20 @@ void Player::update()
     if (interactPressed && !prevInteractPressed && DC->level) {
         Point target = getInteractPoint();
         WorkStation* station = DC->level->get_interactable_station(target, 45.0f);
+        Item* itemBefore = heldItem.get();
         if (station) {
-            Item* itemBefore = heldItem.get();
             station->interact(*this);
-            // 若當次按鍵剛完成「放下／拿起」物品，需放開再按才會進入持續按住加工
-            if (itemBefore != heldItem.get()) {
-                suppressHoldUntilRelease = true;
+            // 若面前工作台沒有接手且玩家空手，允許順手撿起附近地上的滅火器
+            if (!hasItem() && itemBefore == heldItem.get()) {
+                DC->level->interact_floor_item(*this, target, 45.0f, false);
             }
+        } else {
+            // 面前是空地時，可撿起地上的滅火器，或把手上的滅火器放回地上
+            DC->level->interact_floor_item(*this, target, 45.0f, true);
+        }
+        // 若當次按鍵剛完成「放下／拿起」物品，需放開再按才會進入持續按住加工
+        if (itemBefore != heldItem.get()) {
+            suppressHoldUntilRelease = true;
         }
     }
 
@@ -169,20 +177,29 @@ void Player::draw()
     float cy = shape->center_y();
     float half = PlayerSetting::size / 2.0f;
 
-    // 廚師本體（暫用白色方塊 + 深灰外框代替貼圖）
-    al_draw_filled_rectangle(cx - half, cy - half, cx + half, cy + half, al_map_rgb(245, 245, 245));
-    al_draw_rectangle(cx - half, cy - half, cx + half, cy + half, al_map_rgb(60, 60, 60), 2.0f);
-
-    // 畫一個紅色小點標示廚師目前面朝的方向
-    float dotX = cx;
-    float dotY = cy;
+    // 依面朝方向繪製四方向廚師貼圖
+    const char* chefPath = "./assets/image/kitchen/chef_down.png";
     switch (facingDir) {
-        case FacingDir::UP:    dotY -= half - 6.0f; break;
-        case FacingDir::DOWN:  dotY += half - 6.0f; break;
-        case FacingDir::LEFT:  dotX -= half - 6.0f; break;
-        case FacingDir::RIGHT: dotX += half - 6.0f; break;
+        case FacingDir::UP:    chefPath = "./assets/image/kitchen/chef_up.png";    break;
+        case FacingDir::DOWN:  chefPath = "./assets/image/kitchen/chef_down.png";  break;
+        case FacingDir::LEFT:  chefPath = "./assets/image/kitchen/chef_left.png";  break;
+        case FacingDir::RIGHT: chefPath = "./assets/image/kitchen/chef_right.png"; break;
     }
-    al_draw_filled_circle(dotX, dotY, 4.0f, al_map_rgb(220, 70, 70));
+    ALLEGRO_BITMAP* chefBmp = ImageCenter::get_instance()->get(chefPath);
+    if (chefBmp) {
+        constexpr float drawSize = 44.0f;
+        al_draw_scaled_bitmap(
+            chefBmp,
+            0, 0,
+            al_get_bitmap_width(chefBmp),
+            al_get_bitmap_height(chefBmp),
+            cx - drawSize / 2.0f,
+            cy - drawSize / 2.0f,
+            drawSize,
+            drawSize,
+            0
+        );
+    }
 
     // 頭頂簡易體力條（有消耗時才顯示，保持畫面清爽）
     if (stamina < maxStamina) {
