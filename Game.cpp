@@ -63,7 +63,6 @@ void drawLevelBoard(int selected, int unlocked, const int (&bestStars)[7]) {
 // fixed settings
 constexpr char game_icon_img_path[] = "./assets/image/game_icon.png";
 constexpr char game_start_sound_path[] = "./assets/sound/enter.mp3";
-constexpr char background_img_path[] = "./assets/image/StartBackground.jpg";
 constexpr char menu_bg_path[] = "./assets/image/ui/menu_backg.png";
 
 constexpr char bgm_menu_path[] = "./assets/sound/opening.wav";
@@ -253,6 +252,7 @@ Game::game_update() {
         }
         if(DC->key_state[ALLEGRO_KEY_ENTER] &&
            !DC->prev_key_state[ALLEGRO_KEY_ENTER]) {
+            SC->play(game_start_sound_path, ALLEGRO_PLAYMODE_ONCE);
             state = STATE::LEVEL_SELECT;
         }
         break;
@@ -292,13 +292,15 @@ Game::game_update() {
             break;
         }
         int index = selected_level - 1;
-        if (pressed(ALLEGRO_KEY_A) && index % 3 > 0) --index;
-        else if (pressed(ALLEGRO_KEY_D) && index % 3 < 2) ++index;
-        else if (pressed(ALLEGRO_KEY_W) && index >= 3) index -= 3;
-        else if (pressed(ALLEGRO_KEY_S) && index < 3) index += 3;
+        if ((pressed(ALLEGRO_KEY_A) || pressed(ALLEGRO_KEY_LEFT)) && index % 3 > 0) --index;
+        else if ((pressed(ALLEGRO_KEY_D) || pressed(ALLEGRO_KEY_RIGHT)) && index % 3 < 2) ++index;
+        else if ((pressed(ALLEGRO_KEY_W) || pressed(ALLEGRO_KEY_UP)) && index >= 3) index -= 3;
+        else if ((pressed(ALLEGRO_KEY_S) || pressed(ALLEGRO_KEY_DOWN)) && index < 3) index += 3;
         selected_level = index + 1;
-        if (pressed(ALLEGRO_KEY_ENTER) && canStartLevel(selected_level, unlocked_level))
+        if (pressed(ALLEGRO_KEY_ENTER) && canStartLevel(selected_level, unlocked_level)) {
+            SC->play(game_start_sound_path, ALLEGRO_PLAYMODE_ONCE);
             openGuide();
+        }
         break;
     }
     case STATE::START:
@@ -310,6 +312,7 @@ Game::game_update() {
             }
             if (!DC->key_state[ALLEGRO_KEY_ENTER] || DC->prev_key_state[ALLEGRO_KEY_ENTER])
                 break;
+			SC->play(game_start_sound_path, ALLEGRO_PLAYMODE_ONCE);
 			stop_bgm();
 			debug_log("<Game> state: change to LEVEL\n");
 			state = STATE::LEVEL;
