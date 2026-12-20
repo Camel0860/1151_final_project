@@ -306,7 +306,6 @@ Game::game_update() {
         else if ((pressed(ALLEGRO_KEY_S) || pressed(ALLEGRO_KEY_DOWN)) && index < 3) index += 3;
         selected_level = index + 1;
         if (pressed(ALLEGRO_KEY_ENTER) && canStartLevel(selected_level, unlocked_level)) {
-            SC->play(game_start_sound_path, ALLEGRO_PLAYMODE_ONCE);
             openGuide();
         }
         break;
@@ -320,7 +319,6 @@ Game::game_update() {
             }
             if (!DC->key_state[ALLEGRO_KEY_ENTER] || DC->prev_key_state[ALLEGRO_KEY_ENTER])
                 break;
-			SC->play(game_start_sound_path, ALLEGRO_PLAYMODE_ONCE);
 			stop_bgm();
 			debug_log("<Game> state: change to LEVEL\n");
 			state = STATE::LEVEL;

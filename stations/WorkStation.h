@@ -31,6 +31,10 @@ public:
     bool hasItemOnStation() const { return itemOnStation != nullptr; }
     bool placeItem(std::unique_ptr<Item> item);
 
+    // 供干擾老鼠判斷與偷取桌上物品（乾淨／裝料盤子、或已切好／煮熟的生菜番茄肉排起司）
+    virtual bool hasStealableItem() const;
+    virtual std::unique_ptr<Item> stealItem();
+
 protected:
     // 安全型別查詢與轉移輔助函式（封裝 dynamic_cast，保持子類別簡潔）
     FoodItem* getFoodOnStation() const;

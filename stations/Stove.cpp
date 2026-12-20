@@ -23,6 +23,19 @@ void Stove::extinguish()
     itemOnStation.reset(); // 撲滅火焰並清除燒焦殘渣，重置爐具狀態
 }
 
+bool Stove::hasStealableItem() const
+{
+    if (isOnFire) return false;
+    return WorkStation::hasStealableItem();
+}
+
+std::unique_ptr<Item> Stove::stealItem()
+{
+    cookFrames = 0;
+    progress = 0.0f;
+    return std::move(itemOnStation);
+}
+
 void Stove::interact(Player& chef)
 {
     // 若爐具起火，阻擋一般放置／拿取互動（需手持滅火器按住互動鍵於 update() 滅火）

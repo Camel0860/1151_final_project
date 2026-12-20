@@ -147,21 +147,26 @@ void Player::update()
 
     if (interactPressed && !prevInteractPressed && DC->level) {
         Point target = getInteractPoint();
-        WorkStation* station = DC->level->get_interactable_station(target, 45.0f);
-        Item* itemBefore = heldItem.get();
-        if (station) {
-            station->interact(*this);
-            // 若面前工作台沒有接手且玩家空手，允許順手撿起附近地上的滅火器
-            if (!hasItem() && itemBefore == heldItem.get()) {
-                DC->level->interact_floor_item(*this, target, 45.0f, false);
-            }
-        } else {
-            // 面前是空地時，可撿起地上的滅火器，或把手上的滅火器放回地上
-            DC->level->interact_floor_item(*this, target, 45.0f, true);
-        }
-        // 若當次按鍵剛完成「放下／拿起」物品，需放開再按才會進入持續按住加工
-        if (itemBefore != heldItem.get()) {
+        // 優先判定：若附近有正在警示或拖走物品的老鼠，按 E / Space 立即趕跑（不影響手上的東西）
+        if (DC->level->try_scare_rat(*this, target, 60.0f)) {
             suppressHoldUntilRelease = true;
+        } else {
+            WorkStation* station = DC->level->get_interactable_station(target, 45.0f);
+            Item* itemBefore = heldItem.get();
+            if (station) {
+                station->interact(*this);
+                // 若面前工作台沒有接手且玩家空手，允許順手撿起附近地上的滅火器或掉落食材
+                if (!hasItem() && itemBefore == heldItem.get()) {
+                    DC->level->interact_floor_item(*this, target, 45.0f, false);
+                }
+            } else {
+                // 面前是空地時，可撿起地上的滅火器／掉落物，或把手上的滅火器放回地上
+                DC->level->interact_floor_item(*this, target, 45.0f, true);
+            }
+            // 若當次按鍵剛完成「放下／拿起」物品，需放開再按才會進入持續按住加工
+            if (itemBefore != heldItem.get()) {
+                suppressHoldUntilRelease = true;
+            }
         }
     }
 

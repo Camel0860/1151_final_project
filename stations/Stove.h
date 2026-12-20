@@ -15,6 +15,9 @@ public:
     bool getIsOnFire() const { return isOnFire; }
     void extinguish();
 
+    bool hasStealableItem() const override;
+    std::unique_ptr<Item> stealItem() override;
+
 private:
     bool isOnFire = false;
     int cookFrames = 0;

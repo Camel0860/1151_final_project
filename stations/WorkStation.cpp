@@ -19,6 +19,38 @@ bool WorkStation::placeItem(std::unique_ptr<Item> item)
     return true;
 }
 
+bool WorkStation::hasStealableItem() const
+{
+    if (!itemOnStation) return false;
+
+    if (Plate* plate = getPlateOnStation()) {
+        // 可偷取乾淨盤子或裝有料理的盤子（不偷水槽內待洗的髒盤）
+        return !plate->isDirty();
+    }
+
+    if (FoodItem* food = getFoodOnStation()) {
+        FoodState st = food->getState();
+        switch (food->getType()) {
+            case FoodType::LETTUCE:
+            case FoodType::TOMATO:
+            case FoodType::CHEESE:
+                return st == FoodState::CHOPPED;
+            case FoodType::MEAT:
+                return (st == FoodState::CHOPPED || st == FoodState::DONE);
+            case FoodType::BREAD:
+                return false;
+        }
+    }
+
+    return false;
+}
+
+std::unique_ptr<Item> WorkStation::stealItem()
+{
+    progress = 0.0f;
+    return std::move(itemOnStation);
+}
+
 FoodItem* WorkStation::getFoodOnStation() const
 {
     if (!itemOnStation || itemOnStation->getItemType() != ItemType::FOOD) return nullptr;
