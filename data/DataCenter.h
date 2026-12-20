@@ -85,8 +85,9 @@ public:
 
 	OrderSystem orderSystem;
 
-	// 遊戲設定：是否在靠近可互動工作台時顯示 [E] 按鍵提示字樣
+	// 遊戲設定：是否在靠近可互動工作台時顯示 [E] 按鍵提示字樣、視窗大小預設索引 (0:800x600, 1:1000x750, 2:1200x900)
 	bool show_interact_hint;
+	int window_scale_index;
 	
 	std::vector<Monster*> monsters;
 	/**

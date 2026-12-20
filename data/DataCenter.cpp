@@ -27,6 +27,7 @@ DataCenter::DataCenter() {
 	player = new Player();
 	level = new Level();
 	show_interact_hint = true;
+	window_scale_index = 0;
 }
 
 DataCenter::~DataCenter() {

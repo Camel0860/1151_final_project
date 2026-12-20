@@ -90,6 +90,9 @@ Game::execute() {
 			} case ALLEGRO_EVENT_DISPLAY_CLOSE: { // stop game
 				run = false;
 				break;
+			} case ALLEGRO_EVENT_DISPLAY_RESIZE: {
+				al_acknowledge_resize(display);
+				break;
 			} case ALLEGRO_EVENT_KEY_DOWN: {
 				DC->key_state[event.keyboard.keycode] = true;
 				break;
@@ -150,6 +153,7 @@ Game::Game(bool testMode) {
 	GAME_ASSERT(
 		event_queue = al_create_event_queue(),
 		"failed to create event queue.");
+	al_set_new_display_flags(ALLEGRO_WINDOWED | ALLEGRO_RESIZABLE);
 	GAME_ASSERT(
 		display = al_create_display(DC->window_width, DC->window_height),
 		"failed to create display.");
@@ -272,6 +276,12 @@ Game::game_update() {
                           (DC->key_state[ALLEGRO_KEY_ENTER] && !DC->prev_key_state[ALLEGRO_KEY_ENTER]);
         if (toggleHint) {
             DC->show_interact_hint = !DC->show_interact_hint;
+        }
+
+        // W 切換視窗大小預設（800x600 / 1000x750 / 1200x900）
+        if (DC->key_state[ALLEGRO_KEY_W] && !DC->prev_key_state[ALLEGRO_KEY_W]) {
+            DC->window_scale_index = (DC->window_scale_index + 1) % 3;
+            apply_window_preset(DC->window_scale_index);
         }
 
         // Esc / S 返回上一頁（主選單或暫停畫面）
@@ -412,6 +422,15 @@ Game::game_update() {
 	return true;
 }
 
+void
+Game::apply_window_preset(int index) {
+	if (!display) return;
+	static constexpr int widths[3]  = {800, 1000, 1200};
+	static constexpr int heights[3] = {600, 750, 900};
+	int idx = (index >= 0 && index < 3) ? index : 0;
+	al_resize_display(display, widths[idx], heights[idx]);
+}
+
 /**
  * @brief Draw the whole game and objects.
  */
@@ -422,7 +441,34 @@ Game::game_draw() {
 	FontCenter *FC = FontCenter::get_instance();
 	ImageCenter *IC = ImageCenter::get_instance();
 
-	// Flush the screen first.
+	// 計算 800x600 邏輯畫布到目前實際視窗的等比例縮放與置中位移（保留 4:3 比例不變形）
+	const int dispW = al_get_display_width(display);
+	const int dispH = al_get_display_height(display);
+	const float scaleX = static_cast<float>(dispW) / DC->window_width;
+	const float scaleY = static_cast<float>(dispH) / DC->window_height;
+	const float scale  = (scaleX < scaleY) ? scaleX : scaleY;
+	const float offsetX = (dispW - DC->window_width * scale) * 0.5f;
+	const float offsetY = (dispH - DC->window_height * scale) * 0.5f;
+
+	ALLEGRO_TRANSFORM identity;
+	al_identity_transform(&identity);
+	al_use_transform(&identity);
+	al_set_clipping_rectangle(0, 0, dispW, dispH);
+	al_clear_to_color(al_map_rgb(20, 20, 20));
+
+	al_set_clipping_rectangle(
+		static_cast<int>(offsetX),
+		static_cast<int>(offsetY),
+		static_cast<int>(DC->window_width * scale),
+		static_cast<int>(DC->window_height * scale)
+	);
+	ALLEGRO_TRANSFORM view;
+	al_identity_transform(&view);
+	al_scale_transform(&view, scale, scale);
+	al_translate_transform(&view, offsetX, offsetY);
+	al_use_transform(&view);
+
+	// Flush the game viewport first.
 	al_clear_to_color(al_map_rgb(100, 100, 100));
 	if (state == STATE::MENU)
 	{
