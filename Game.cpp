@@ -15,6 +15,50 @@
 #include <vector>
 #include <cstring>
 
+#include <string>
+
+namespace {
+bool canStartLevel(int level, int unlocked) {
+    return level >= 1 && level <= 2 && level <= unlocked;
+}
+
+void drawLevelBoard(int selected, int unlocked) {
+    auto IC = ImageCenter::get_instance();
+    auto body = FontCenter::get_instance()->caviar_dreams[FontSize::MEDIUM];
+    auto ink = al_map_rgb(71, 43, 30), cream = al_map_rgb(255, 245, 220);
+    auto gold = al_map_rgb(255, 215, 62), gray = al_map_rgb(72, 67, 64);
+    const int center = ALLEGRO_ALIGN_CENTRE;
+    auto draw = [&](const std::string& name, int x, int y, int w, int h) {
+        auto bmp = IC->get("./assets/image/ui/" + name + ".png");
+        al_draw_scaled_bitmap(bmp, 0, 0, al_get_bitmap_width(bmp), al_get_bitmap_height(bmp),
+                              x, y, w, h, 0);
+    };
+
+    draw("wood", 0, 0, 800, 600);
+    draw("title", 190, 6, 420, 70);
+    for (int n = 1; n <= 6; ++n) {
+        const int cx = 178 + (n-1)%3 * 222;
+        const int y = 78 + (n-1)/3 * 228;
+        const bool open = canStartLevel(n, unlocked);
+        // 黃框和訂單紙共用相同畫布，圖釘已包含在紙張內。
+        if (n == selected) draw("focus", cx-96, y, 192, 224);
+        if (open) {
+            draw("level_" + std::to_string(n), cx-96, y, 192, 224);
+        } else {
+            draw("blank_locked", cx-96, y, 192, 224);
+            al_draw_textf(body, gray, cx, y+83, center, "Level %d", n);
+            al_draw_circle(cx, y+128, 8, gray, 3);
+            al_draw_filled_rounded_rectangle(cx-13, y+128, cx+13, y+146, 3, 3, gray);
+        }
+    }
+    al_draw_filled_rounded_rectangle(62, 540, 738, 590, 12, 12, ink);
+    al_draw_text(body, cream, 200, 550, center, "WASD   Move");
+    al_draw_text(body, gold, 400, 550, center,
+        canStartLevel(selected, unlocked) ? "Enter   Play" : "Locked");
+    al_draw_text(body, cream, 600, 550, center, "Esc   Back");
+}
+}
+
 // fixed settings
 constexpr char game_icon_img_path[] = "./assets/image/game_icon.png";
 constexpr char game_start_sound_path[] = "./assets/sound/enter.mp3";
@@ -228,30 +272,26 @@ Game::game_update() {
             state = settings_return_state;
         }
         break;
-    } case STATE::LEVEL_SELECT:		//關卡選擇state
-		{
-			if (DC->key_state[ALLEGRO_KEY_1] &&
-				!DC->prev_key_state[ALLEGRO_KEY_1])
-			{
-				selected_level = 1;
-				state = STATE::START;
-			}
-
-			if (unlocked_level >= 2 && DC->key_state[ALLEGRO_KEY_2] &&
-				!DC->prev_key_state[ALLEGRO_KEY_2])
-			{
-				selected_level = 2;
-				state = STATE::START;
-			}
-
-			if (DC->key_state[ALLEGRO_KEY_ESCAPE] &&
-				!DC->prev_key_state[ALLEGRO_KEY_ESCAPE])
-			{
-				state = STATE::MENU;
-			}
-
-			break;
-		} case STATE::START:
+    }
+    case STATE::LEVEL_SELECT: {
+        auto pressed = [&](int key) {
+            return DC->key_state[key] && !DC->prev_key_state[key];
+        };
+        if (pressed(ALLEGRO_KEY_ESCAPE)) {
+            state = STATE::MENU;
+            break;
+        }
+        int index = selected_level - 1;
+        if (pressed(ALLEGRO_KEY_A) && index % 3 > 0) --index;
+        else if (pressed(ALLEGRO_KEY_D) && index % 3 < 2) ++index;
+        else if (pressed(ALLEGRO_KEY_W) && index >= 3) index -= 3;
+        else if (pressed(ALLEGRO_KEY_S) && index < 3) index += 3;
+        selected_level = index + 1;
+        if (pressed(ALLEGRO_KEY_ENTER) && canStartLevel(selected_level, unlocked_level))
+            state = STATE::START;
+        break;
+    }
+    case STATE::START:
 		{
 			// 進入關卡時重置 BGM、載入地圖、初始化訂單與玩家
 			stop_bgm();
@@ -429,33 +469,9 @@ Game::game_draw() {
 		case STATE::START: {
 		}
 		case STATE::LEVEL_SELECT:
-		{
-			al_clear_to_color(al_map_rgb(255, 235, 200));
-
-			al_draw_text(
-				FC->caviar_dreams[FontSize::LARGE],
-				al_map_rgb(100, 60, 30),
-				DC->window_width / 2, 100,
-				ALLEGRO_ALIGN_CENTRE,
-				"SELECT LEVEL");
-
-			al_draw_text(
-				FC->caviar_dreams[FontSize::LARGE],
-				al_map_rgb(100, 60, 30),
-				DC->window_width / 2, 250,
-				ALLEGRO_ALIGN_CENTRE,
-				"1. LEVEL 1");
-
-			al_draw_text(
-				FC->caviar_dreams[FontSize::LARGE],
-				al_map_rgb(100, 60, 30),
-				DC->window_width / 2, 350,
-				ALLEGRO_ALIGN_CENTRE,
-				unlocked_level>=2 ? "2. LEVEL 2" : "2. LEVEL 2 (Locked)");
-
-			break;
-		}
-		case STATE::LEVEL:
+            drawLevelBoard(selected_level, unlocked_level);
+            break;
+        case STATE::LEVEL:
 		{
 			break;
 		}
