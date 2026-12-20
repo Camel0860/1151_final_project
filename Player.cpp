@@ -187,14 +187,14 @@ void Player::draw()
     }
     ALLEGRO_BITMAP* chefBmp = ImageCenter::get_instance()->get(chefPath);
     if (chefBmp) {
-        constexpr float drawSize = 44.0f;
+        constexpr float drawSize = 66.0f;
         al_draw_scaled_bitmap(
             chefBmp,
             0, 0,
             al_get_bitmap_width(chefBmp),
             al_get_bitmap_height(chefBmp),
             cx - drawSize / 2.0f,
-            cy - drawSize / 2.0f,
+            cy + half - drawSize,
             drawSize,
             drawSize,
             0
@@ -213,6 +213,7 @@ void Player::draw()
 
     // 多型繪製手持道具（食材、盤子或滅火器統一畫在廚師頭頂上方）
     if (heldItem) {
-        heldItem->draw(static_cast<int>(cx), static_cast<int>(cy - 28.0f));
+        heldItem->draw(static_cast<int>(cx),
+               static_cast<int>(cy + half - 66.0f - 8.0f));
     }
 }

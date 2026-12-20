@@ -235,7 +235,7 @@ Level::draw() {
 		if (target && target->shape) {
 			float cx = target->shape->center_x();
 			float cy = target->shape->center_y();
-			al_draw_filled_rectangle(cx - 20, cy - 20, cx + 20, cy + 20, al_map_rgba(255, 250, 170, 38));
+			//al_draw_filled_rectangle(cx - 20, cy - 20, cx + 20, cy + 20, al_map_rgba(255, 250, 170, 38));
 			al_draw_rectangle(cx - 21, cy - 21, cx + 21, cy + 21, al_map_rgb(255, 235, 90), 2.5f);
 
 			if (DC->show_interact_hint) {
