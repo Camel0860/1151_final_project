@@ -26,6 +26,7 @@ DataCenter::DataCenter() {
 	memset(prev_mouse_state, false, sizeof(prev_mouse_state));
 	player = new Player();
 	level = new Level();
+	show_interact_hint = true;
 }
 
 DataCenter::~DataCenter() {

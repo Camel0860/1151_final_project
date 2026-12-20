@@ -5,8 +5,10 @@
 #include <utility>
 #include <tuple>
 #include <memory>
+#include "./shapes/Point.h"
 #include "./shapes/Rectangle.h"
 #include "./stations/WorkStation.h"
+#include "./items/Item.h"
 
 class Player;
 
@@ -32,6 +34,7 @@ public:
 	void init_kitchen(int lvl);
 	bool is_blocked(const Rectangle &region) const;
 	WorkStation* get_interactable_station(const Point &target_pos, float range = 45.0f) const;
+	bool interact_floor_item(Player& chef, const Point &target_pos, float range = 45.0f, bool allowDrop = true);
 	const std::vector<std::unique_ptr<WorkStation>>& get_stations() const { return stations; }
 
 private:
@@ -44,6 +47,10 @@ private:
 
 	// 存放目前關卡的所有廚房工作台
 	std::vector<std::unique_ptr<WorkStation>> stations;
+
+	// 直接擺放在地板上的道具（例如滅火器，免滅火器架）
+	std::unique_ptr<Item> floorItem;
+	Point floorItemPos;
 };
 
 #endif

@@ -17,10 +17,15 @@
 
 // fixed settings
 constexpr char game_icon_img_path[] = "./assets/image/game_icon.png";
+<<<<<<< HEAD
 constexpr char game_start_sound_path[] = "./assets/sound/enter.mp3";
 constexpr char background_img_path[] = "./assets/image/StartBackground.jpg";
+=======
+>>>>>>> 37860cee3d7c48b63182fc0569e60b32b00f97e8
 constexpr char menu_bg_path[] = "./assets/image/ui/menu_backg.png";
-constexpr char background_sound_path[] = "./assets/sound/BackgroundMusic.ogg";
+constexpr char bgm_normal_path[] = "./assets/sound/bgm_normal.ogg";
+constexpr char bgm_hurry_path[] = "./assets/sound/bgm_hurry.ogg";
+constexpr int bgm_hurry_threshold_sec = 30;
 
 /**
  * @brief Game entry.
@@ -160,16 +165,63 @@ Game::game_update() {
 	OperationCenter *OC = OperationCenter::get_instance();
 	SoundCenter *SC = SoundCenter::get_instance();
 	static ALLEGRO_SAMPLE_INSTANCE *background = nullptr;
+	static bool is_hurry_bgm = false;
+
+	auto stop_bgm = [&]() {
+		if (background) {
+			al_stop_sample_instance(background);
+			al_set_sample_instance_position(background, 0);
+			al_set_sample_instance_playmode(background, ALLEGRO_PLAYMODE_ONCE);
+			background = nullptr;
+		}
+		is_hurry_bgm = false;
+	};
+
+	// 全域快速靜音快捷鍵（任意畫面按下 M 即可切換靜音）
+	if (DC->key_state[ALLEGRO_KEY_M] && !DC->prev_key_state[ALLEGRO_KEY_M]) {
+		SC->toggle_mute();
+	}
 
 	switch(state) {
 		case STATE::MENU: {
         if(DC->key_state[ALLEGRO_KEY_ESCAPE] && !DC->prev_key_state[ALLEGRO_KEY_ESCAPE]) return false;
+        if(DC->key_state[ALLEGRO_KEY_S] && !DC->prev_key_state[ALLEGRO_KEY_S]) {
+            settings_return_state = STATE::MENU;
+            state = STATE::SETTINGS;
+            break;
+        }
         if(DC->key_state[ALLEGRO_KEY_ENTER] &&
            !DC->prev_key_state[ALLEGRO_KEY_ENTER]) {
             state = STATE::LEVEL_SELECT;
         }
         break;
-   		} case STATE::LEVEL_SELECT:		//關卡選擇state
+    } case STATE::SETTINGS: {
+        // 左右鍵 / A D / - + 調整主音量（每次 ±10%）
+        bool volDown = (DC->key_state[ALLEGRO_KEY_LEFT] && !DC->prev_key_state[ALLEGRO_KEY_LEFT]) ||
+                       (DC->key_state[ALLEGRO_KEY_A] && !DC->prev_key_state[ALLEGRO_KEY_A]) ||
+                       (DC->key_state[ALLEGRO_KEY_MINUS] && !DC->prev_key_state[ALLEGRO_KEY_MINUS]);
+        bool volUp = (DC->key_state[ALLEGRO_KEY_RIGHT] && !DC->prev_key_state[ALLEGRO_KEY_RIGHT]) ||
+                     (DC->key_state[ALLEGRO_KEY_D] && !DC->prev_key_state[ALLEGRO_KEY_D]) ||
+                     (DC->key_state[ALLEGRO_KEY_EQUALS] && !DC->prev_key_state[ALLEGRO_KEY_EQUALS]);
+        if (volDown) SC->adjust_master_volume(-0.1f);
+        if (volUp)   SC->adjust_master_volume(0.1f);
+
+        // H / E / Space / Enter 切換靠近工作台時是否顯示 [E] 提示字樣
+        bool toggleHint = (DC->key_state[ALLEGRO_KEY_H] && !DC->prev_key_state[ALLEGRO_KEY_H]) ||
+                          (DC->key_state[ALLEGRO_KEY_E] && !DC->prev_key_state[ALLEGRO_KEY_E]) ||
+                          (DC->key_state[ALLEGRO_KEY_SPACE] && !DC->prev_key_state[ALLEGRO_KEY_SPACE]) ||
+                          (DC->key_state[ALLEGRO_KEY_ENTER] && !DC->prev_key_state[ALLEGRO_KEY_ENTER]);
+        if (toggleHint) {
+            DC->show_interact_hint = !DC->show_interact_hint;
+        }
+
+        // Esc / S 返回上一頁（主選單或暫停畫面）
+        if ((DC->key_state[ALLEGRO_KEY_ESCAPE] && !DC->prev_key_state[ALLEGRO_KEY_ESCAPE]) ||
+            (DC->key_state[ALLEGRO_KEY_S] && !DC->prev_key_state[ALLEGRO_KEY_S])) {
+            state = settings_return_state;
+        }
+        break;
+    } case STATE::LEVEL_SELECT:		//關卡選擇state
 		{
 			if (DC->key_state[ALLEGRO_KEY_1] &&
 				!DC->prev_key_state[ALLEGRO_KEY_1])
@@ -194,73 +246,56 @@ Game::game_update() {
 			break;
 		} case STATE::START:
 		{
-			// 記錄是否已經播放開場音效
-			static bool is_played = false;
-			static ALLEGRO_SAMPLE_INSTANCE *instance = nullptr;
+			// 進入關卡時重置 BGM、載入地圖、初始化訂單與玩家
+			stop_bgm();
+			DC->level->load_level(selected_level);
+			DC->orderSystem.start(selected_level, static_cast<int>(DC->FPS));
+			delete DC->player;
+			DC->player = new Player();
 
-			// 每次進入關卡時只執行一次
-			if (!is_played)
-			{
-
-				// 播放開場音效
-				instance = SC->play(game_start_sound_path, ALLEGRO_PLAYMODE_ONCE);
-
-				// 載入玩家選擇的關卡
-				DC->level->load_level(selected_level);
-
-				// 初始化訂單、分數、Combo 及訂單計時
-				DC->orderSystem.start(selected_level, static_cast<int>(DC->FPS));
-				
-				delete DC->player;
-                DC->player = new Player();
-
-				// 避免重複初始化
-				is_played = true;
-			}
-
-			// 開場音效播放完畢後進入遊戲
-			if (!instance || !SC->is_playing(instance))
-			{
-				debug_log("<Game> state: change to LEVEL\n");
-
-				state = STATE::LEVEL;
-
-				// 重設旗標，讓下次進入關卡可以重新初始化
-				is_played = false;
-				instance = nullptr;
-			}
-
+			debug_log("<Game> state: change to LEVEL\n");
+			state = STATE::LEVEL;
 			break;
 		}
 		case STATE::LEVEL:
 		{
-
-			// 播放背景音樂
+			// 依剩餘時間播放一般 BGM，或於最後 30 秒自動切換緊張 BGM
+			int remain_sec = DC->orderSystem.seconds(DC->orderSystem.left);
+			bool should_hurry = (DC->orderSystem.left > 0 && remain_sec <= bgm_hurry_threshold_sec);
 			if (!background)
 			{
-				background = SC->play(background_sound_path, ALLEGRO_PLAYMODE_LOOP);
-				
+				background = SC->play(should_hurry ? bgm_hurry_path : bgm_normal_path, ALLEGRO_PLAYMODE_LOOP);
+				is_hurry_bgm = should_hurry;
+			}
+			else if (should_hurry && !is_hurry_bgm)
+			{
+				stop_bgm();
+				background = SC->play(bgm_hurry_path, ALLEGRO_PLAYMODE_LOOP);
+				is_hurry_bgm = true;
 			}
 
 			// 按下 P 暫停遊戲
 			if (DC->key_state[ALLEGRO_KEY_P] &&
 				!DC->prev_key_state[ALLEGRO_KEY_P])
 			{
-
 				if(background) SC->toggle_playing(background);
 				debug_log("<Game> state: change to PAUSE\n");
 				state = STATE::PAUSE;
 				break;
 			}
 
-
 			break;
 		}
         case STATE::PAUSE: {
-            if (DC->key_state[ALLEGRO_KEY_R] && !DC->prev_key_state[ALLEGRO_KEY_R]) {
-                if(background) { al_stop_sample_instance(background); al_set_sample_instance_position(background,0); al_set_sample_instance_playmode(background,ALLEGRO_PLAYMODE_ONCE); } background=nullptr; state=STATE::START;
+            if (DC->key_state[ALLEGRO_KEY_S] && !DC->prev_key_state[ALLEGRO_KEY_S]) {
+                settings_return_state = STATE::PAUSE;
+                state = STATE::SETTINGS;
+            } else if (DC->key_state[ALLEGRO_KEY_R] && !DC->prev_key_state[ALLEGRO_KEY_R]) {
+                stop_bgm();
+                state=STATE::START;
             } else if (DC->key_state[ALLEGRO_KEY_ESCAPE] && !DC->prev_key_state[ALLEGRO_KEY_ESCAPE]) {
-                if(background) { al_stop_sample_instance(background); al_set_sample_instance_position(background,0); al_set_sample_instance_playmode(background,ALLEGRO_PLAYMODE_ONCE); } background=nullptr; state=STATE::MENU;
+                stop_bgm();
+                state=STATE::MENU;
             } else if (DC->key_state[ALLEGRO_KEY_P] && !DC->prev_key_state[ALLEGRO_KEY_P]) {
                 if(background) SC->toggle_playing(background);
                 state=STATE::LEVEL;
@@ -305,8 +340,7 @@ Game::game_update() {
 			DC->orderSystem.tick();
             if(DC->orderSystem.left<=0) {
                 if(DC->orderSystem.passed() && selected_level==1) unlocked_level=2;
-                if(background) { al_stop_sample_instance(background); al_set_sample_instance_position(background,0); al_set_sample_instance_playmode(background,ALLEGRO_PLAYMODE_ONCE); }
-                background=nullptr;
+                stop_bgm();
                 state=STATE::END;
             }
 		}
@@ -345,7 +379,13 @@ Game::game_draw() {
 			DC->window_height,
 			0);
 
-        al_draw_text(FC->caviar_dreams[FontSize::MEDIUM], al_map_rgb(255,255,255), DC->window_width/2, 550, ALLEGRO_ALIGN_CENTRE, "Esc: Quit");
+        al_draw_text(FC->caviar_dreams[FontSize::MEDIUM], al_map_rgb(255,255,255), DC->window_width/2, 550, ALLEGRO_ALIGN_CENTRE, "S: Settings   Esc: Quit");
+		al_flip_display();
+		return;
+	}
+	if (state == STATE::SETTINGS)
+	{
+		ui->draw_settings();
 		al_flip_display();
 		return;
 	}
@@ -375,6 +415,10 @@ Game::game_draw() {
 		}
 	}
 	switch(state) {
+		case STATE::MENU:
+		case STATE::SETTINGS: {
+			break;
+		}
 		case STATE::START: {
 		}
 		case STATE::LEVEL_SELECT:
@@ -416,7 +460,7 @@ Game::game_draw() {
 				FC->caviar_dreams[FontSize::LARGE], al_map_rgb(255, 255, 255),
 				DC->window_width/2., DC->window_height/2.,
 				ALLEGRO_ALIGN_CENTRE, "GAME PAUSED");
-            al_draw_text(FC->caviar_dreams[FontSize::MEDIUM], al_map_rgb(255,255,255), DC->window_width/2, 360, ALLEGRO_ALIGN_CENTRE, "P: Resume   R: Retry   Esc: Menu");
+            al_draw_text(FC->caviar_dreams[FontSize::MEDIUM], al_map_rgb(255,255,255), DC->window_width/2, 360, ALLEGRO_ALIGN_CENTRE, "P: Resume   S: Settings   R: Retry   Esc: Menu");
 			break;
 		}
 		case STATE::END:

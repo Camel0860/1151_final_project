@@ -25,6 +25,7 @@ private:
 	 */
 	enum class STATE {
 		MENU,  // 進入遊戲後主選單
+		SETTINGS, // 音量與互動提示設定頁
 		LEVEL_SELECT, //關卡選擇
 		START, // -> LEVEL
 		LEVEL, // -> PAUSE, END
@@ -32,6 +33,7 @@ private:
 		END
 	};
 	STATE state;
+	STATE settings_return_state = STATE::MENU;
 	ALLEGRO_EVENT event;
 	ALLEGRO_BITMAP *game_icon;
 	ALLEGRO_BITMAP *background;

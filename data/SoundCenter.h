@@ -26,8 +26,16 @@ public:
 	ALLEGRO_SAMPLE_INSTANCE *play(const std::string &path, ALLEGRO_PLAYMODE mode);
 	bool is_playing(const ALLEGRO_SAMPLE_INSTANCE *const inst);
 	void toggle_playing(ALLEGRO_SAMPLE_INSTANCE *inst);
+
+	// 主音量與靜音設定（即時套用到 Allegro default mixer）
+	void set_master_volume(float vol);
+	void adjust_master_volume(float delta);
+	float get_master_volume() const { return master_volume; }
+	void toggle_mute();
+	bool is_muted() const { return muted; }
 private:
 	SoundCenter();
+	void apply_mixer_gain();
 	/**
 	 * @brief This map container stores all audio data managed by SoundCenter.
 	 * @details Key object of the map is audio path, and the respective value objects are ALLEGRO_SAMPLE* and a list of ALLEGRO_SAMPLE_INSTANCE*. The ALLEGRO_SAMPLE* represents the corresponding audio sample, and the list of ALLEGRO_SAMPLE_INSTANCE* represent all playing samples.
@@ -38,6 +46,8 @@ private:
 	 * @brief Sound update period.
 	 */
 	int update_period;
+	float master_volume;
+	bool muted;
 };
 
 #endif

@@ -5,7 +5,10 @@
 #include "monsters/Monster.h"
 #include "data/DataCenter.h"
 #include "data/ImageCenter.h"
+#include "data/FontCenter.h"
+#include "Player.h"
 #include <allegro5/allegro_primitives.h>
+#include <allegro5/allegro_font.h>
 #include "shapes/Point.h"
 #include "shapes/Rectangle.h"
 #include <array>
@@ -18,8 +21,8 @@
 #include "stations/DeliveryCounter.h"
 #include "stations/Sink.h"
 #include "stations/WorkCounter.h"
-#include "stations/ExtinguisherStand.h"
 #include "items/Plate.h"
+#include "items/FireExtinguisher.h"
 
 using namespace std;
 
@@ -38,6 +41,7 @@ Level::init() {
 	grid_h = -1;
 	monster_spawn_counter = 0;
 	stations.clear();
+	floorItem.reset();
 }
 
 void
@@ -77,6 +81,7 @@ Level::load_level(int lvl) {
 void
 Level::init_kitchen(int lvl) {
 	stations.clear();
+	floorItem.reset();
 	float size = (lvl >= 0 && lvl < 4) ? static_cast<float>(LevelSetting::grid_size[lvl]) : 40.0f;
 
 	// 輔助 lambda：用網格座標 (gx, gy) 快速建立工作台
@@ -117,14 +122,16 @@ Level::init_kitchen(int lvl) {
 	}
 	else {
 		// ===== Level 2：中島分隔雙動線漢堡廚房（對應 Tomato Salad / Cheese Burger / Classic Burger）=====
-		// 上排：全 5 種食材箱、備料檯與右上角滅火器架
+		// 上排：全 5 種食材箱與備料檯（滅火器直接放於右上角地板）
 		stations.push_back(make_unique<IngredientBox>(2 * size, 1 * size, size, size, FoodType::LETTUCE));
 		stations.push_back(make_unique<IngredientBox>(3 * size, 1 * size, size, size, FoodType::TOMATO));
 		stations.push_back(make_unique<IngredientBox>(4 * size, 1 * size, size, size, FoodType::CHEESE));
 		stations.push_back(make_unique<IngredientBox>(5 * size, 1 * size, size, size, FoodType::BREAD));
 		stations.push_back(make_unique<IngredientBox>(6 * size, 1 * size, size, size, FoodType::MEAT));
 		stations.push_back(make_unique<WorkCounter>(8 * size, 1 * size, size, size));
-		stations.push_back(make_unique<ExtinguisherStand>(11 * size, 1 * size, size, size));
+
+		floorItem = make_unique<FireExtinguisher>();
+		floorItemPos = Point{11.0f * size + size / 2.0f, 1.0f * size + size / 2.0f};
 
 		// 左排：冷盤切菜區與垃圾桶
 		stations.push_back(make_unique<CuttingBoard>(1 * size, 4 * size, size, size));
@@ -183,9 +190,74 @@ Level::draw() {
 		}
 	}
 
+	// 畫出直接擺放在地板上的滅火器
+	if (floorItem) {
+		floorItem->draw(static_cast<int>(floorItemPos.x), static_cast<int>(floorItemPos.y));
+	}
+
 	// 畫出所有廚房工作台
 	for (auto &st : stations) {
 		st->draw();
+	}
+
+	// 輔助 lambda：繪製可開關的 [E] 提示標籤
+	auto drawHintBadge = [](float cx, float badgeY) {
+		al_draw_filled_rounded_rectangle(
+			cx - 14.0f, badgeY - 9.0f,
+			cx + 14.0f, badgeY + 9.0f,
+			4.0f, 4.0f,
+			al_map_rgba(35, 25, 20, 220)
+		);
+		al_draw_rounded_rectangle(
+			cx - 14.0f, badgeY - 9.0f,
+			cx + 14.0f, badgeY + 9.0f,
+			4.0f, 4.0f,
+			al_map_rgb(255, 230, 110),
+			1.5f
+		);
+		ALLEGRO_FONT* hintFont = FontCenter::get_instance()->caviar_dreams[FontSize::SMALL];
+		if (hintFont) {
+			al_draw_text(
+				hintFont,
+				al_map_rgb(255, 240, 140),
+				cx, badgeY - 7.0f,
+				ALLEGRO_ALIGN_CENTRE,
+				"[E]"
+			);
+		}
+	};
+
+	// 畫出玩家面前可互動工作台（或地上滅火器）的高亮外框，以及可於設定中開關的 [E] 提示標籤
+	DataCenter *DC = DataCenter::get_instance();
+	if (DC && DC->player) {
+		Point interactPt = DC->player->getInteractPoint();
+		WorkStation* target = get_interactable_station(interactPt, 45.0f);
+		if (target && target->shape) {
+			float cx = target->shape->center_x();
+			float cy = target->shape->center_y();
+			al_draw_filled_rectangle(cx - 20, cy - 20, cx + 20, cy + 20, al_map_rgba(255, 250, 170, 38));
+			al_draw_rectangle(cx - 21, cy - 21, cx + 21, cy + 21, al_map_rgb(255, 235, 90), 2.5f);
+
+			if (DC->show_interact_hint) {
+				float badgeY = (target->getProgress() > 0.0f) ? (cy - 46.0f) : (cy - 30.0f);
+				if (badgeY < 12.0f) badgeY = cy + 28.0f;
+				drawHintBadge(cx, badgeY);
+			}
+		}
+		else if (floorItem && !DC->player->hasItem() && DC->player->shape) {
+			float dx1 = floorItemPos.x - interactPt.x;
+			float dy1 = floorItemPos.y - interactPt.y;
+			float dx2 = floorItemPos.x - DC->player->shape->center_x();
+			float dy2 = floorItemPos.y - DC->player->shape->center_y();
+			if (std::sqrt(dx1 * dx1 + dy1 * dy1) < 45.0f || std::sqrt(dx2 * dx2 + dy2 * dy2) < 45.0f) {
+				al_draw_circle(floorItemPos.x, floorItemPos.y, 19.0f, al_map_rgb(255, 235, 90), 2.5f);
+				if (DC->show_interact_hint) {
+					float badgeY = floorItemPos.y - 28.0f;
+					if (badgeY < 12.0f) badgeY = floorItemPos.y + 26.0f;
+					drawHintBadge(floorItemPos.x, badgeY);
+				}
+			}
+		}
 	}
 }
 
@@ -224,6 +296,45 @@ Level::get_interactable_station(const Point &target_pos, float range) const {
 		}
 	}
 	return closest;
+}
+
+bool
+Level::interact_floor_item(Player& chef, const Point &target_pos, float range, bool allowDrop) {
+	// 情況 1：地上有滅火器且玩家空手 -> 靠近或踩在附近即可撿起
+	if (floorItem && !chef.hasItem()) {
+		float dx1 = floorItemPos.x - target_pos.x;
+		float dy1 = floorItemPos.y - target_pos.y;
+		bool nearTarget = (std::sqrt(dx1 * dx1 + dy1 * dy1) < range);
+		bool nearChef = false;
+		if (chef.shape) {
+			float dx2 = floorItemPos.x - chef.shape->center_x();
+			float dy2 = floorItemPos.y - chef.shape->center_y();
+			nearChef = (std::sqrt(dx2 * dx2 + dy2 * dy2) < range);
+		}
+		if (nearTarget || nearChef) {
+			chef.giveItem(std::move(floorItem));
+			return true;
+		}
+		return false;
+	}
+
+	// 情況 2：地上目前沒有放滅火器、玩家手持滅火器且面前是空地 -> 放回地上
+	if (allowDrop && !floorItem && chef.isHolding(ItemType::EXTINGUISHER)) {
+		DataCenter *DC = DataCenter::get_instance();
+		float fieldSize = DC ? static_cast<float>(DC->game_field_length) : 600.0f;
+		float dropX = target_pos.x;
+		float dropY = target_pos.y;
+		if (dropX < 20.0f || dropX > fieldSize - 20.0f || dropY < 20.0f || dropY > fieldSize - 20.0f) {
+			if (chef.shape) {
+				dropX = chef.shape->center_x();
+				dropY = chef.shape->center_y();
+			}
+		}
+		floorItem = chef.takeItem();
+		floorItemPos = Point{dropX, dropY};
+		return true;
+	}
+	return false;
 }
 
 Rectangle

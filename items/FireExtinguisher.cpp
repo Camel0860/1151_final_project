@@ -4,10 +4,10 @@
 
 void FireExtinguisher::draw(int cx, int cy) const
 {
-    ALLEGRO_BITMAP* bmp = ImageCenter::get_instance()->get("./assets/image/kitchen/fire_extinguisher.png");
+    ALLEGRO_BITMAP* bmp = ImageCenter::get_instance()->get("./assets/image/food/extinguisher.png");
     if (!bmp) return;
 
-    constexpr float size = 32.0f;
+    constexpr float size = 34.0f;
     al_draw_scaled_bitmap(
         bmp,
         0, 0,
