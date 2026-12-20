@@ -80,55 +80,76 @@ Level::init_kitchen(int lvl) {
 	float size = (lvl >= 0 && lvl < 4) ? static_cast<float>(LevelSetting::grid_size[lvl]) : 40.0f;
 
 	// 輔助 lambda：用網格座標 (gx, gy) 快速建立工作台
-	auto grid_pos = [size](int gx, int gy) -> pair<float, float> {
-		return { gx * size, gy * size };
+	auto add_delivery_pair = [&](int dxGrid, int dyGrid, int rxGrid, int ryGrid) {
+		auto delivery = make_unique<DeliveryCounter>(dxGrid * size, dyGrid * size, size, size);
+		auto returnCounter = make_unique<WorkCounter>(rxGrid * size, ryGrid * size, size, size);
+		delivery->setReturnCounter(returnCounter.get());
+		stations.push_back(std::move(delivery));
+		stations.push_back(std::move(returnCounter));
 	};
 
-	// 上排：食材箱區（生菜、番茄、肉排、麵包、起司）、備料檯與右上角落滅火器架
-	auto [bx1, by1] = grid_pos(2, 2);
-	auto [bx2, by2] = grid_pos(3, 2);
-	auto [bx3, by3] = grid_pos(4, 2);
-	auto [bx4, by4] = grid_pos(5, 2);
-	auto [bx5, by5] = grid_pos(6, 2);
-	auto [wcx0, wcy0] = grid_pos(8, 2);
-	auto [ex, ey] = grid_pos(10, 2);
-	stations.push_back(make_unique<IngredientBox>(bx1, by1, size, size, FoodType::LETTUCE));
-	stations.push_back(make_unique<IngredientBox>(bx2, by2, size, size, FoodType::TOMATO));
-	stations.push_back(make_unique<IngredientBox>(bx3, by3, size, size, FoodType::MEAT));
-	stations.push_back(make_unique<IngredientBox>(bx4, by4, size, size, FoodType::BREAD));
-	stations.push_back(make_unique<IngredientBox>(bx5, by5, size, size, FoodType::CHEESE));
-	stations.push_back(make_unique<WorkCounter>(wcx0, wcy0, size, size));
-	stations.push_back(make_unique<ExtinguisherStand>(ex, ey, size, size));
+	if (lvl == 1) {
+		// ===== Level 1：開放式沙拉廚房（對應 Salad / Tomato Salad）=====
+		// 上排：生菜箱、番茄箱、空白備料檯與垃圾桶
+		stations.push_back(make_unique<IngredientBox>(3 * size, 2 * size, size, size, FoodType::LETTUCE));
+		stations.push_back(make_unique<WorkCounter>(4 * size, 2 * size, size, size));
+		stations.push_back(make_unique<IngredientBox>(5 * size, 2 * size, size, size, FoodType::TOMATO));
+		stations.push_back(make_unique<WorkCounter>(7 * size, 2 * size, size, size));
+		stations.push_back(make_unique<WorkCounter>(8 * size, 2 * size, size, size));
+		stations.push_back(make_unique<TrashCan>(10 * size, 2 * size, size, size));
 
-	// 左排：切菜板與垃圾桶
-	auto [cx1, cy1] = grid_pos(2, 5);
-	auto [cx2, cy2] = grid_pos(2, 6);
-	auto [tx, ty]   = grid_pos(2, 8);
-	stations.push_back(make_unique<CuttingBoard>(cx1, cy1, size, size));
-	stations.push_back(make_unique<CuttingBoard>(cx2, cy2, size, size));
-	stations.push_back(make_unique<TrashCan>(tx, ty, size, size));
+		// 左排：3 張切菜板與備料檯
+		stations.push_back(make_unique<CuttingBoard>(2 * size, 4 * size, size, size));
+		stations.push_back(make_unique<CuttingBoard>(2 * size, 5 * size, size, size));
+		stations.push_back(make_unique<CuttingBoard>(2 * size, 6 * size, size, size));
+		stations.push_back(make_unique<WorkCounter>(2 * size, 8 * size, size, size));
 
-	// 右排：爐具與洗碗槽
-	auto [sx1, sy1] = grid_pos(10, 4);
-	auto [sx2, sy2] = grid_pos(10, 5);
-	auto [skx, sky] = grid_pos(10, 7);
-	stations.push_back(make_unique<Stove>(sx1, sy1, size, size));
-	stations.push_back(make_unique<Stove>(sx2, sy2, size, size));
-	stations.push_back(make_unique<Sink>(skx, sky, size, size));
+		// 右排：3 個初始乾淨盤子與洗碗槽
+		stations.push_back(make_unique<WorkCounter>(11 * size, 4 * size, size, size, make_unique<Plate>()));
+		stations.push_back(make_unique<WorkCounter>(11 * size, 5 * size, size, size, make_unique<Plate>()));
+		stations.push_back(make_unique<WorkCounter>(11 * size, 6 * size, size, size, make_unique<Plate>()));
+		stations.push_back(make_unique<Sink>(11 * size, 8 * size, size, size));
 
-	// 下排：初始擺有乾淨盤子的工作檯、出餐口，以及出餐口旁的髒盤回收工作檯
-	auto [wcx1, wcy1] = grid_pos(4, 10);
-	auto [wcx2, wcy2] = grid_pos(5, 10);
-	auto [dx, dy]     = grid_pos(6, 10);
-	auto [rcx, rcy]   = grid_pos(7, 10);
-	stations.push_back(make_unique<WorkCounter>(wcx1, wcy1, size, size, make_unique<Plate>()));
-	stations.push_back(make_unique<WorkCounter>(wcx2, wcy2, size, size, make_unique<Plate>()));
+		// 下排：出餐口與髒盤回收工作檯
+		stations.push_back(make_unique<WorkCounter>(5 * size, 11 * size, size, size));
+		add_delivery_pair(6, 11, 7, 11);
+		stations.push_back(make_unique<WorkCounter>(8 * size, 11 * size, size, size));
+	}
+	else {
+		// ===== Level 2：中島分隔雙動線漢堡廚房（對應 Tomato Salad / Cheese Burger / Classic Burger）=====
+		// 上排：全 5 種食材箱、備料檯與右上角滅火器架
+		stations.push_back(make_unique<IngredientBox>(2 * size, 1 * size, size, size, FoodType::LETTUCE));
+		stations.push_back(make_unique<IngredientBox>(3 * size, 1 * size, size, size, FoodType::TOMATO));
+		stations.push_back(make_unique<IngredientBox>(4 * size, 1 * size, size, size, FoodType::CHEESE));
+		stations.push_back(make_unique<IngredientBox>(5 * size, 1 * size, size, size, FoodType::BREAD));
+		stations.push_back(make_unique<IngredientBox>(6 * size, 1 * size, size, size, FoodType::MEAT));
+		stations.push_back(make_unique<WorkCounter>(8 * size, 1 * size, size, size));
+		stations.push_back(make_unique<ExtinguisherStand>(11 * size, 1 * size, size, size));
 
-	auto delivery = make_unique<DeliveryCounter>(dx, dy, size, size);
-	auto returnCounter = make_unique<WorkCounter>(rcx, rcy, size, size);
-	delivery->setReturnCounter(returnCounter.get());
-	stations.push_back(std::move(delivery));
-	stations.push_back(std::move(returnCounter));
+		// 左排：冷盤切菜區與垃圾桶
+		stations.push_back(make_unique<CuttingBoard>(1 * size, 4 * size, size, size));
+		stations.push_back(make_unique<CuttingBoard>(1 * size, 5 * size, size, size));
+		stations.push_back(make_unique<CuttingBoard>(1 * size, 6 * size, size, size));
+		stations.push_back(make_unique<TrashCan>(1 * size, 9 * size, size, size));
+
+		// 中央中島（地形動線障礙＋漢堡組裝區，擺放 3 個初始乾淨盤子；避開玩家出生點 (7.5, 7.5)）
+		stations.push_back(make_unique<WorkCounter>(5 * size, 5 * size, size, size, make_unique<Plate>()));
+		stations.push_back(make_unique<WorkCounter>(6 * size, 5 * size, size, size, make_unique<Plate>()));
+		stations.push_back(make_unique<WorkCounter>(7 * size, 5 * size, size, size, make_unique<Plate>()));
+		stations.push_back(make_unique<WorkCounter>(8 * size, 5 * size, size, size));
+
+		// 右排：3 座熱食爐具、洗碗槽與暫放檯
+		stations.push_back(make_unique<Stove>(12 * size, 3 * size, size, size));
+		stations.push_back(make_unique<Stove>(12 * size, 4 * size, size, size));
+		stations.push_back(make_unique<Stove>(12 * size, 5 * size, size, size));
+		stations.push_back(make_unique<Sink>(12 * size, 8 * size, size, size));
+		stations.push_back(make_unique<WorkCounter>(12 * size, 9 * size, size, size));
+
+		// 下排：出餐口與髒盤回收工作檯
+		stations.push_back(make_unique<WorkCounter>(5 * size, 12 * size, size, size));
+		add_delivery_pair(6, 12, 7, 12);
+		stations.push_back(make_unique<WorkCounter>(8 * size, 12 * size, size, size));
+	}
 }
 
 void
