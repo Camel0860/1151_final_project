@@ -15,4 +15,4 @@ mingw32-make release
 
 若工具鏈提供的是 `make.exe`，請將所有指令中的 `mingw32-make` 換成 `make`。請指定 `release`，直接執行 `make` 會使用預設的 Debug 模式。
 
-編譯成功後，根目錄會產生 `game.exe`，即可在同一個終端機啟動遊戲。
+編譯成功後，會建立 `game.exe`，即可在同一個終端機啟動遊戲。
